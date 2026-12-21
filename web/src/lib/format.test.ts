@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ago, duration, durationMs, targetText } from './format';
+import { ago, duration, durationMs, runsOn, targetText } from './format';
 
 describe('duration', () => {
 	it('parses Go durations', () => {
@@ -24,6 +24,19 @@ describe('ago', () => {
 		const now = Date.parse('2026-01-01T12:00:00Z');
 		expect(ago('2026-01-01T11:55:00Z', now)).toMatch(/5 minutes ago/);
 		expect(ago('', now)).toBe('');
+	});
+});
+
+describe('runsOn', () => {
+	it('tells controller actions from agent actions', () => {
+		expect(runsOn([{ type: 'ExpandPVC' }], 'worker-2')).toBe('the controller');
+		expect(runsOn([{ type: 'RebootNode' }], 'worker-2')).toBe('the agent on worker-2');
+		expect(runsOn([{ type: 'Plugin', plugin: { scope: 'Node' } }], 'worker-2')).toBe('the agent on worker-2');
+		expect(runsOn([{ type: 'Plugin', plugin: { scope: 'Cluster' } }], 'worker-2')).toBe('the controller');
+		expect(runsOn([{ type: 'Cordon' }, { type: 'RebootNode' }], 'worker-2')).toBe(
+			'the controller and the agent on worker-2'
+		);
+		expect(runsOn([])).toBe('');
 	});
 });
 

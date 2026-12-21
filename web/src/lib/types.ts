@@ -314,6 +314,7 @@ export type PolicyObject = KObject<
 		exclusions?: { nodeSelector?: unknown; namespaces?: string[] };
 		notification?: { webhookURL?: { name: string; key: string }; alertmanagerURL?: string };
 		plugins?: { name: string; actions?: string[] }[];
+		volumeExpansion?: { maxSize?: string };
 	},
 	{
 		domains?: DomainStatus[];

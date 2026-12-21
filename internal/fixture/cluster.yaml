@@ -25,6 +25,8 @@ spec:
     backoffBase: 1m0s
     backoffMax: 1h0m0s
     circuitBreakerFailures: 3
+  volumeExpansion:
+    maxSize: 100Gi
   maintenanceWindows:
   - name: weekly-patching
     schedule: "0 2 * * 6"
@@ -76,6 +78,12 @@ status:
     - name: RestartAgent
       risk: low
       dryRun: true
+  - name: ceph
+    node: cp-1
+    scope: Cluster
+    version: 0.1.0
+    apiVersion: v1
+    probes: [Health]
 ---
 apiVersion: kur8io.nlforge.se/v1alpha1
 kind: Check

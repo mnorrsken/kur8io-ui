@@ -1,4 +1,4 @@
-import type { Target } from './types';
+import type { Action, Target } from './types';
 
 const rtf = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' });
 
@@ -61,6 +61,28 @@ export function duration(d?: string): string {
 		}
 	}
 	return parts.join(' ') || d!;
+}
+
+// The actions Kuratio's node agent runs; the controller runs every other one.
+const agentActions = new Set([
+	'RestartSystemdUnit',
+	'FreeMemory',
+	'RebootNode',
+	'RestartStaticPod',
+	'EtcdDefragment',
+	'ReleaseStaleIPs',
+	'Plugin'
+]);
+
+/** Who runs these actions: "the controller", "the agent on worker-2" or both. */
+export function runsOn(actions: Action[], node?: string): string {
+	const agent = actions.map(
+		(a) => agentActions.has(a.type) && (a.plugin as { scope?: string } | undefined)?.scope !== 'Cluster'
+	);
+	const out: string[] = [];
+	if (agent.includes(false)) out.push('the controller');
+	if (agent.includes(true)) out.push(node ? `the agent on ${node}` : 'the node agent');
+	return out.join(' and ');
 }
 
 export function qs(params: Record<string, string | number | undefined>): string {

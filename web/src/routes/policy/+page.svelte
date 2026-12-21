@@ -78,6 +78,10 @@
 						</dd>
 						<dt>Breaker opens after</dt>
 						<dd class="num">{spec.rateLimits?.circuitBreakerFailures ?? 'default'} failed verifications</dd>
+						{#if spec.volumeExpansion?.maxSize}
+							<dt>Volumes grow up to</dt>
+							<dd><span class="mono">{spec.volumeExpansion.maxSize}</span> unless the claim sets its own size</dd>
+						{/if}
 					</dl>
 				</Section>
 			</div>
@@ -128,7 +132,7 @@
 					{#if st.plugins?.length}
 						<div class="scroll-x">
 							<table class="table">
-								<thead><tr><th>Plugin</th><th>Node</th><th>Version</th><th>Probes</th><th>Actions</th></tr></thead>
+								<thead><tr><th>Plugin</th><th>Scope</th><th>Node</th><th>Version</th><th>Probes</th><th>Actions</th></tr></thead>
 								<tbody>
 									{#each st.plugins as p (p.name + '/' + p.node)}
 										<tr>
@@ -136,6 +140,7 @@
 												{p.name}
 												{#if p.error}<Pill tone="bad" text="error" title={p.error} />{/if}
 											</td>
+											<td>{p.scope ?? 'Node'}</td>
 											<td class="mono">{p.node}</td>
 											<td>{p.version ?? ''}</td>
 											<td class="mono">{p.probes?.join(', ') ?? ''}</td>

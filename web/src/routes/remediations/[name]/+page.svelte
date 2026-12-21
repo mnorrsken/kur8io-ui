@@ -12,7 +12,7 @@
 	import Yaml from '#lib/components/Yaml.svelte';
 	import { api } from '#lib/api.ts';
 	import { Fetcher } from '#lib/fetcher.svelte.ts';
-	import { duration, href, targetText } from '#lib/format.ts';
+	import { duration, href, runsOn, targetText } from '#lib/format.ts';
 	import { live } from '#lib/live.svelte.ts';
 	import { tone } from '#lib/status.ts';
 	import type { RemediationDetail, Step, StepStatus } from '#lib/types.ts';
@@ -42,6 +42,12 @@
 		for (const s of st.steps ?? []) if (!spec.some((x) => x.name === s.name)) out.push({ name: s.name, status: s });
 		return out;
 	});
+	const runner = $derived(
+		runsOn(
+			steps.flatMap((s) => (s.step ? [s.step.action] : [])),
+			o?.spec?.nodeName
+		)
+	);
 </script>
 
 <svelte:head><title>{name} · Remediations · Kuratio</title></svelte:head>
@@ -90,10 +96,10 @@
 					</dd>
 					<dt>Target</dt>
 					<dd>{targetText(o.spec?.target)}</dd>
+					{#if o.spec?.nodeName}<dt>Node</dt>
+						<dd class="mono">{o.spec.nodeName}</dd>{/if}
 					<dt>Runs on</dt>
-					<dd>
-						{#if o.spec?.nodeName}the agent on <span class="mono">{o.spec.nodeName}</span>{:else}the controller{/if}
-					</dd>
+					<dd>{runner || 'not known: the runbook is gone'}</dd>
 				</dl>
 			</Section>
 			<Section title="Timing">
