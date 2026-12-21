@@ -46,12 +46,16 @@ Flags (environment variables in brackets): `-listen` (`LISTEN_ADDR`,
 ## Helm chart
 
 ```sh
-helm install kur8io-ui charts/kur8io-ui -n kur8io-system
+helm install kur8io-ui oci://ghcr.io/mnorrsken/charts/kur8io-ui -n kur8io-system
 kubectl -n kur8io-system port-forward svc/kur8io-ui 8080:80
 ```
 
 The chart's ClusterRole allows `get`, `list`, `watch` on the five Kuratio
 resources and `list` on Events. Nothing else.
+
+Each release has an image (`ghcr.io/mnorrsken/kur8io-ui`, linux/amd64 and
+linux/arm64), a chart with the same version, and Linux binaries that run
+outside the cluster with your kubeconfig.
 
 ### Login
 

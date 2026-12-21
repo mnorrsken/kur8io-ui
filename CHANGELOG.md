@@ -1,6 +1,11 @@
 # Changelog
 
+All notable changes to this project are documented here. Headings use
+`## [X.Y.Z] - YYYY-MM-DD`; the release workflow takes the notes from them.
+
 ## [Unreleased]
+
+## [0.1.0] - 2026-12-21
 
 ### Added
 

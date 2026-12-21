@@ -32,3 +32,13 @@ decisions). Kuratio's own design is wiki `Kuratio`.
   `src/lib`. List filters live in the URL (`lib/filter.ts`, `FilterBar`).
 - Status colors come from the tokens in `web/src/app.css` and always sit
   next to a text label (`Pill`).
+
+## Release notes (differs from the wiki "GitHub Release Process" skill)
+
+- Changelog heading `## [X.Y.Z] - YYYY-MM-DD`.
+- `release.yml` on `v*` tags: tests, multi-arch image, chart (version set
+  from the tag), Linux binaries and the GitHub release.
+- Web and Go are built once per release, in the `build` job. The image is the
+  Dockerfile's `prebuilt` target, which copies those binaries from the named
+  build context `dist`. The default target still builds from source (CI,
+  `make docker-build`).
