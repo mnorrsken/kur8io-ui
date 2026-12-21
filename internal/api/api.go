@@ -1,0 +1,310 @@
+// Package api serves the JSON API used by the web UI.
+package api
+
+import (
+	"cmp"
+	"context"
+	"encoding/json"
+	"errors"
+	"log/slog"
+	"net/http"
+	"slices"
+	"time"
+
+	"sigs.k8s.io/yaml"
+
+	kv1 "github.com/mnorrsken/kur8io/api/v1alpha1"
+
+	"github.com/mnorrsken/kur8io-ui/internal/model"
+	"github.com/mnorrsken/kur8io-ui/internal/version"
+)
+
+// Backend is what the API reads: the cached objects and, on demand, the
+// Events about one of them.
+type Backend interface {
+	model.Source
+	Synced() bool
+	Installed() bool
+	Events(ctx context.Context, uid string) ([]model.Event, error)
+}
+
+// Server holds the API handlers.
+type Server struct {
+	idx     *model.Index
+	backend Backend
+	hub     *Hub
+	fixture bool
+}
+
+// New returns an API server. fixture says the data is made up, so the UI
+// can say so.
+func New(idx *model.Index, backend Backend, hub *Hub, fixture bool) *Server {
+	return &Server{idx: idx, backend: backend, hub: hub, fixture: fixture}
+}
+
+// Register adds the API routes to mux.
+func (s *Server) Register(mux *http.ServeMux) {
+	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte("ok\n")) })
+	mux.HandleFunc("GET /readyz", s.readyz)
+	mux.HandleFunc("GET /api/v1/version", s.version)
+	mux.HandleFunc("GET /api/v1/stream", s.hub.ServeHTTP)
+	mux.HandleFunc("GET /api/v1/overview", s.overview)
+	mux.HandleFunc("GET /api/v1/incidents", s.incidents)
+	mux.HandleFunc("GET /api/v1/incidents/{name}", s.incident)
+	mux.HandleFunc("GET /api/v1/remediations", s.remediations)
+	mux.HandleFunc("GET /api/v1/remediations/{name}", s.remediation)
+	mux.HandleFunc("GET /api/v1/checks", s.checks)
+	mux.HandleFunc("GET /api/v1/checks/{name}", s.check)
+	mux.HandleFunc("GET /api/v1/runbooks", s.runbooks)
+	mux.HandleFunc("GET /api/v1/runbooks/{name}", s.runbook)
+	mux.HandleFunc("GET /api/v1/policies/{name}", s.policy)
+	mux.HandleFunc("/api/", func(w http.ResponseWriter, _ *http.Request) {
+		writeError(w, http.StatusNotFound, "not found")
+	})
+}
+
+func (s *Server) readyz(w http.ResponseWriter, _ *http.Request) {
+	if !s.backend.Synced() {
+		http.Error(w, "caches not synced", http.StatusServiceUnavailable)
+		return
+	}
+	_, _ = w.Write([]byte("ok\n"))
+}
+
+func (s *Server) version(w http.ResponseWriter, _ *http.Request) {
+	writeJSON(w, map[string]any{"version": version.Version, "commit": version.Commit, "fixture": s.fixture})
+}
+
+func (s *Server) overview(w http.ResponseWriter, _ *http.Request) {
+	writeJSON(w, struct {
+		*model.Overview
+		Synced    bool `json:"synced"`
+		Installed bool `json:"installed"`
+	}{s.idx.Snapshot().Overview(), s.backend.Synced(), s.backend.Installed()})
+}
+
+func (s *Server) incidents(w http.ResponseWriter, _ *http.Request) {
+	snap := s.idx.Snapshot()
+	writeJSON(w, model.Rows(snap.Incidents, snap.IncidentRow, func(a, b model.IncidentRow) int {
+		// Open first, then newest.
+		ao, bo := a.Phase != string(kv1.IncidentResolved), b.Phase != string(kv1.IncidentResolved)
+		if ao != bo {
+			if ao {
+				return -1
+			}
+			return 1
+		}
+		return cmp.Or(b.Created.Compare(a.Created), cmp.Compare(a.Name, b.Name))
+	}))
+}
+
+func (s *Server) remediations(w http.ResponseWriter, _ *http.Request) {
+	snap := s.idx.Snapshot()
+	writeJSON(w, model.Rows(snap.Remediations, snap.RemediationRow, func(a, b model.RemediationRow) int {
+		return cmp.Or(b.Created.Compare(a.Created), cmp.Compare(a.Name, b.Name))
+	}))
+}
+
+func (s *Server) checks(w http.ResponseWriter, _ *http.Request) {
+	snap := s.idx.Snapshot()
+	writeJSON(w, model.Rows(snap.Checks, snap.CheckRow, func(a, b model.CheckRow) int {
+		return cmp.Or(cmp.Compare(a.Domain, b.Domain), cmp.Compare(a.Name, b.Name))
+	}))
+}
+
+func (s *Server) runbooks(w http.ResponseWriter, _ *http.Request) {
+	snap := s.idx.Snapshot()
+	writeJSON(w, model.Rows(snap.Runbooks, snap.RunbookRow, func(a, b model.RunbookRow) int {
+		return cmp.Or(cmp.Compare(a.Domain, b.Domain), cmp.Compare(a.Name, b.Name))
+	}))
+}
+
+// Detail is the response of every detail endpoint: the object, and the
+// objects it links to as rows. Fields that do not apply to a kind stay
+// empty.
+type Detail struct {
+	Object      map[string]any `json:"object"`
+	YAML        string         `json:"yaml"`
+	Events      []model.Event  `json:"events"`
+	EventsError string         `json:"eventsError,omitempty"`
+	// Mode in force for the object's domain, and where it comes from.
+	Mode       string `json:"mode,omitempty"`
+	ModeSource string `json:"modeSource,omitempty"`
+
+	Check        *model.CheckRow        `json:"check,omitempty"`
+	Runbook      *model.RunbookRow      `json:"runbook,omitempty"`
+	Incident     *model.IncidentRow     `json:"incident,omitempty"`
+	Checks       []model.CheckRow       `json:"checks,omitempty"`
+	Runbooks     []model.RunbookRow     `json:"runbooks,omitempty"`
+	Incidents    []model.IncidentRow    `json:"incidents,omitempty"`
+	Remediations []model.RemediationRow `json:"remediations,omitempty"`
+}
+
+func (s *Server) detail(r *http.Request, raw map[string]any, uid, domain string) Detail {
+	d := Detail{Object: raw, Events: []model.Event{}}
+	if b, err := yaml.Marshal(raw); err == nil {
+		d.YAML = string(b)
+	}
+	if domain != "" {
+		d.Mode, d.ModeSource = s.idx.Snapshot().Mode(domain)
+	}
+	if uid != "" {
+		ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
+		defer cancel()
+		ev, err := s.backend.Events(ctx, uid)
+		if err != nil {
+			slog.Debug("listing events", "uid", uid, "err", err)
+			d.EventsError = err.Error()
+		} else if ev != nil {
+			d.Events = ev
+		}
+	}
+	return d
+}
+
+func (s *Server) incident(w http.ResponseWriter, r *http.Request) {
+	snap := s.idx.Snapshot()
+	o, ok := snap.Incidents[r.PathValue("name")]
+	if !ok {
+		writeError(w, http.StatusNotFound, "incident not found")
+		return
+	}
+	inc := &o.Typed
+	d := s.detail(r, o.Raw, string(inc.UID), string(inc.Spec.Domain))
+	if c, ok := snap.Checks[inc.Spec.CheckRef]; ok {
+		row := snap.CheckRow(c)
+		d.Check = &row
+	}
+	if inc.Status.Diagnosis != nil {
+		if rb, ok := snap.Runbooks[inc.Status.Diagnosis.RunbookRef]; ok {
+			row := snap.RunbookRow(rb)
+			d.Runbook = &row
+		}
+	}
+	// The other runbooks that name the check, so the page can show what
+	// did not match.
+	for _, rb := range snap.RunbooksFor(inc.Spec.CheckRef) {
+		d.Runbooks = append(d.Runbooks, snap.RunbookRow(rb))
+	}
+	for _, rem := range snap.RemediationsFor(inc.Name) {
+		d.Remediations = append(d.Remediations, snap.RemediationRow(rem))
+	}
+	writeJSON(w, d)
+}
+
+func (s *Server) remediation(w http.ResponseWriter, r *http.Request) {
+	snap := s.idx.Snapshot()
+	o, ok := snap.Remediations[r.PathValue("name")]
+	if !ok {
+		writeError(w, http.StatusNotFound, "remediation not found")
+		return
+	}
+	rem := &o.Typed
+	rb, hasRunbook := snap.Runbooks[rem.Spec.RunbookRef]
+	inc, hasIncident := snap.Incidents[rem.Spec.IncidentRef]
+	domain := ""
+	switch {
+	case hasRunbook:
+		domain = string(rb.Typed.Spec.Domain)
+	case hasIncident:
+		domain = string(inc.Typed.Spec.Domain)
+	}
+	out := RemediationDetail{Detail: s.detail(r, o.Raw, string(rem.UID), domain)}
+	if hasRunbook {
+		row := snap.RunbookRow(rb)
+		out.Runbook = &row
+		out.RunbookObject = rb.Raw
+		out.RunbookChanged = rb.Typed.Generation != 0 && rb.Typed.Generation != rem.Spec.RunbookGeneration
+	}
+	if hasIncident {
+		row := snap.IncidentRow(inc)
+		out.Incident = &row
+	}
+	writeJSON(w, out)
+}
+
+// RemediationDetail adds the runbook object, so the page can show each
+// step's action next to its status.
+type RemediationDetail struct {
+	Detail
+	RunbookObject map[string]any `json:"runbookObject,omitempty"`
+	// RunbookChanged is true when the runbook's generation is no longer the
+	// one the remediation pinned; Kuratio then skips it.
+	RunbookChanged bool `json:"runbookChanged"`
+}
+
+func (s *Server) check(w http.ResponseWriter, r *http.Request) {
+	snap := s.idx.Snapshot()
+	o, ok := snap.Checks[r.PathValue("name")]
+	if !ok {
+		writeError(w, http.StatusNotFound, "check not found")
+		return
+	}
+	c := &o.Typed
+	d := s.detail(r, o.Raw, string(c.UID), string(c.Spec.Domain))
+	for _, rb := range snap.RunbooksFor(c.Name) {
+		d.Runbooks = append(d.Runbooks, snap.RunbookRow(rb))
+	}
+	for _, inc := range snap.IncidentsWhere(func(i *kv1.Incident) bool { return i.Spec.CheckRef == c.Name }) {
+		d.Incidents = append(d.Incidents, snap.IncidentRow(inc))
+	}
+	writeJSON(w, d)
+}
+
+func (s *Server) runbook(w http.ResponseWriter, r *http.Request) {
+	snap := s.idx.Snapshot()
+	o, ok := snap.Runbooks[r.PathValue("name")]
+	if !ok {
+		writeError(w, http.StatusNotFound, "runbook not found")
+		return
+	}
+	rb := &o.Typed
+	d := s.detail(r, o.Raw, string(rb.UID), string(rb.Spec.Domain))
+	for _, name := range rb.Spec.Diagnosis.Checks {
+		if c, ok := snap.Checks[name]; ok {
+			d.Checks = append(d.Checks, snap.CheckRow(c))
+		}
+	}
+	for _, inc := range snap.IncidentsWhere(func(i *kv1.Incident) bool {
+		return i.Status.Diagnosis != nil && i.Status.Diagnosis.RunbookRef == rb.Name
+	}) {
+		d.Incidents = append(d.Incidents, snap.IncidentRow(inc))
+	}
+	for _, rem := range snap.Remediations {
+		if rem.Typed.Spec.RunbookRef == rb.Name {
+			d.Remediations = append(d.Remediations, snap.RemediationRow(rem))
+		}
+	}
+	sortNewest(d.Remediations)
+	writeJSON(w, d)
+}
+
+func sortNewest(rows []model.RemediationRow) {
+	slices.SortFunc(rows, func(a, b model.RemediationRow) int {
+		return cmp.Or(b.Created.Compare(a.Created), cmp.Compare(a.Name, b.Name))
+	})
+}
+
+func (s *Server) policy(w http.ResponseWriter, r *http.Request) {
+	snap := s.idx.Snapshot()
+	o, ok := snap.Policies[r.PathValue("name")]
+	if !ok {
+		writeError(w, http.StatusNotFound, "policy not found")
+		return
+	}
+	writeJSON(w, s.detail(r, o.Raw, string(o.Typed.UID), ""))
+}
+
+func writeJSON(w http.ResponseWriter, v any) {
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", "no-store")
+	if err := json.NewEncoder(w).Encode(v); err != nil && !errors.Is(err, context.Canceled) {
+		slog.Debug("writing response", "err", err)
+	}
+}
+
+func writeError(w http.ResponseWriter, code int, msg string) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(code)
+	_ = json.NewEncoder(w).Encode(map[string]string{"error": msg})
+}

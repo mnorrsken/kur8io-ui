@@ -1,0 +1,323 @@
+// Shapes of the Go API's responses. Raw objects (KObject) are what the API
+// server holds; only the fields the UI reads are typed, all optional, so an
+// older or newer Kuratio does not break a page.
+
+export interface Target {
+	kind: string;
+	namespace?: string;
+	name: string;
+}
+
+export interface Cond {
+	status: string;
+	reason?: string;
+	message?: string;
+}
+
+export interface IncidentRow {
+	name: string;
+	domain: string;
+	check: string;
+	target: Target;
+	node?: string;
+	phase: string;
+	undiagnosedReason?: string;
+	faultPresent: boolean;
+	diagnosis?: string;
+	runbook?: string;
+	remediation?: string;
+	remediationPhase?: string;
+	reopenCount?: number;
+	created: string;
+	firstSeen?: string;
+	lastSeen?: string;
+	resolved?: string;
+	mode: string;
+}
+
+export interface RemediationRow {
+	name: string;
+	incident: string;
+	runbook: string;
+	domain?: string;
+	risk: string;
+	target: Target;
+	node?: string;
+	dryRun?: boolean;
+	approval?: string;
+	phase: string;
+	steps: number;
+	stepsDone: number;
+	progressing?: Cond;
+	created: string;
+	started?: string;
+	completed?: string;
+}
+
+export interface CheckRow {
+	name: string;
+	domain: string;
+	source: string;
+	probe?: string;
+	interval?: string;
+	for?: string;
+	lastResult?: string;
+	lastRun?: string;
+	ready?: Cond;
+	openIncidents: number;
+	runbooks: string[];
+	mode: string;
+}
+
+export interface RunbookRow {
+	name: string;
+	domain: string;
+	diagnosis: string;
+	checks: string[];
+	risk: string;
+	actions: string[];
+	offline?: boolean;
+	lastResort?: boolean;
+	cooldown?: string;
+	ready?: Cond;
+	openBreakers: number;
+	mode: string;
+}
+
+export interface DomainRow {
+	name: string;
+	mode: string;
+	modeSource: string;
+	checks: number;
+	runbooks: number;
+	open: number;
+	undiagnosed: number;
+}
+
+export interface Condition {
+	type: string;
+	status: string;
+	reason?: string;
+	message?: string;
+	lastTransitionTime?: string;
+}
+
+export interface Meta {
+	name: string;
+	uid?: string;
+	generation?: number;
+	creationTimestamp?: string;
+	labels?: Record<string, string>;
+	annotations?: Record<string, string>;
+}
+
+/** A raw API object. */
+export interface KObject<S = Record<string, unknown>, T = Record<string, unknown>> {
+	apiVersion?: string;
+	kind?: string;
+	metadata: Meta;
+	spec?: S;
+	status?: T & { conditions?: Condition[]; observedGeneration?: number };
+}
+
+export interface Overview {
+	counts: { checks: number; runbooks: number; incidents: number; open: number; remediations: number };
+	openByPhase: Record<string, number>;
+	domains: DomainRow[];
+	awaitingApproval: RemediationRow[];
+	openIncidents: IncidentRow[];
+	recentRemediations: RemediationRow[];
+	checksFailing: CheckRow[];
+	runbooksFailing: RunbookRow[];
+	policy: PolicyObject | null;
+	synced: boolean;
+	installed: boolean;
+}
+
+export interface KEvent {
+	time: string;
+	type: string;
+	reason: string;
+	action?: string;
+	message: string;
+	count: number;
+	source?: string;
+}
+
+export interface Detail<O = KObject> {
+	object: O;
+	yaml: string;
+	events: KEvent[];
+	eventsError?: string;
+	mode?: string;
+	modeSource?: string;
+	check?: CheckRow;
+	runbook?: RunbookRow;
+	incident?: IncidentRow;
+	checks?: CheckRow[];
+	runbooks?: RunbookRow[];
+	incidents?: IncidentRow[];
+	remediations?: RemediationRow[];
+}
+
+export interface RemediationDetail extends Detail<RemediationObject> {
+	runbookObject?: RunbookObject;
+	runbookChanged: boolean;
+}
+
+// Kind-specific raw shapes.
+
+export interface Action {
+	type: string;
+	[params: string]: unknown;
+}
+
+export interface Step {
+	name: string;
+	action: Action;
+	preconditions?: string[];
+	timeout?: string;
+}
+
+export type RunbookObject = KObject<
+	{
+		domain?: string;
+		diagnosis?: { name?: string; checks?: string[]; when?: string };
+		risk?: string;
+		steps?: Step[];
+		verification?: { delay?: string; retries?: number };
+		cooldown?: string;
+		offline?: boolean;
+		lastResort?: boolean;
+	},
+	{ breakers?: { target: string; failures: number; open?: boolean; lastFailureTime?: string }[] }
+>;
+
+export type CheckObject = KObject<
+	{
+		domain?: string;
+		source?: { type?: string; [k: string]: unknown };
+		interval?: string;
+		for?: string;
+		faultWhen?: string;
+		evidence?: { name: string; expression: string }[];
+	},
+	{ lastRunTime?: string; lastResult?: string }
+>;
+
+export interface HistoryEntry {
+	time: string;
+	phase: string;
+	message?: string;
+}
+
+export interface BundleEvent {
+	time?: string;
+	type?: string;
+	reason?: string;
+	message?: string;
+	count?: number;
+	source?: string;
+}
+
+export type IncidentObject = KObject<
+	{ fingerprint?: string; checkRef?: string; domain?: string; target?: Target; nodeName?: string },
+	{
+		phase?: string;
+		undiagnosedReason?: string;
+		faultPresent?: boolean;
+		lastCheckedTime?: string;
+		diagnosis?: { name: string; runbookRef: string };
+		remediationRef?: string;
+		evidence?: { name: string; value: string }[];
+		firstSeenTime?: string;
+		faultSince?: string;
+		lastSeenTime?: string;
+		resolvedTime?: string;
+		reopenCount?: number;
+		history?: HistoryEntry[];
+		bundle?: { collectedTime?: string; target?: string; events?: BundleEvent[]; runbooks?: string[]; errors?: string[] };
+		notification?: {
+			since?: string;
+			remediation?: string;
+			endTime?: string;
+			webhookSentTime?: string;
+			alertSentTime?: string;
+			lastError?: string;
+		};
+	}
+>;
+
+export interface StepStatus {
+	name: string;
+	phase: string;
+	startTime?: string;
+	completionTime?: string;
+	message?: string;
+}
+
+export type RemediationObject = KObject<
+	{
+		incidentRef?: string;
+		runbookRef?: string;
+		runbookGeneration?: number;
+		risk?: string;
+		target?: Target;
+		nodeName?: string;
+		dryRun?: boolean;
+		approval?: string;
+	},
+	{
+		phase?: string;
+		steps?: StepStatus[];
+		verificationAttempts?: number;
+		lastVerificationTime?: string;
+		startTime?: string;
+		completionTime?: string;
+	}
+>;
+
+export interface DomainStatus {
+	name: string;
+	mode: string;
+	sinceTime?: string;
+	lastProblemTime?: string;
+	lastProblem?: string;
+	enforceTime?: string;
+}
+
+export interface PluginStatus {
+	name: string;
+	node: string;
+	scope?: string;
+	version?: string;
+	apiVersion?: string;
+	probes?: string[];
+	actions?: { name: string; risk: string; dryRun?: boolean }[];
+	error?: string;
+}
+
+export type PolicyObject = KObject<
+	{
+		defaultMode?: string;
+		domains?: { name: string; mode: string }[];
+		soakPeriod?: string;
+		settlePeriod?: string;
+		paused?: boolean;
+		rateLimits?: {
+			maxActionsPerHour?: number;
+			backoffBase?: string;
+			backoffMax?: string;
+			circuitBreakerFailures?: number;
+		};
+		maintenanceWindows?: { name: string; schedule: string; duration: string }[];
+		exclusions?: { nodeSelector?: unknown; namespaces?: string[] };
+		notification?: { webhookURL?: { name: string; key: string }; alertmanagerURL?: string };
+		plugins?: { name: string; actions?: string[] }[];
+	},
+	{
+		domains?: DomainStatus[];
+		plugins?: PluginStatus[];
+		maintenance?: { node: string; reason: string; untilTime?: string }[];
+	}
+>;

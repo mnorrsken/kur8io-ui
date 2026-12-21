@@ -1,0 +1,113 @@
+// Package fixture serves a small made-up cluster from memory, for fixture
+// mode (-fixture) and tests.
+package fixture
+
+import (
+	"context"
+	_ "embed"
+	"fmt"
+	"regexp"
+	"sort"
+	"strings"
+	"time"
+
+	corev1 "k8s.io/api/core/v1"
+	"sigs.k8s.io/yaml"
+
+	"github.com/mnorrsken/kur8io-ui/internal/kube"
+	"github.com/mnorrsken/kur8io-ui/internal/model"
+)
+
+//go:embed cluster.yaml
+var clusterYAML string
+
+// Anchor is the "now" the fixture times are written against.
+var Anchor = time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
+
+var resources = map[string]string{
+	"Check": model.Checks, "Runbook": model.Runbooks, "Incident": model.Incidents,
+	"Remediation": model.Remediations, "Policy": model.Policies,
+}
+
+// Source implements the API backend over the fixture objects.
+type Source struct {
+	objs   map[string][]map[string]any
+	events map[string][]model.Event // by involved object UID
+}
+
+// New loads the fixture with its times moved so that Anchor becomes now.
+func New(now time.Time) (*Source, error) {
+	s := &Source{objs: map[string][]map[string]any{}, events: map[string][]model.Event{}}
+	shift := now.Sub(Anchor)
+	for i, doc := range regexp.MustCompile(`(?m)^---\s*$`).Split(clusterYAML, -1) {
+		if strings.TrimSpace(doc) == "" {
+			continue
+		}
+		var o map[string]any
+		if err := yaml.Unmarshal([]byte(doc), &o); err != nil {
+			return nil, fmt.Errorf("parsing fixture document %d: %w", i, err)
+		}
+		if o == nil {
+			continue
+		}
+		o = shiftTimes(o, shift).(map[string]any)
+		kind, _ := o["kind"].(string)
+		if kind == "Event" {
+			b, err := yaml.Marshal(o)
+			if err != nil {
+				return nil, fmt.Errorf("encoding fixture event: %w", err)
+			}
+			var e corev1.Event
+			if err := yaml.Unmarshal(b, &e); err != nil {
+				return nil, fmt.Errorf("decoding fixture event: %w", err)
+			}
+			uid := string(e.InvolvedObject.UID)
+			s.events[uid] = append(s.events[uid], kube.ToEvent(&e))
+			continue
+		}
+		res, ok := resources[kind]
+		if !ok {
+			return nil, fmt.Errorf("fixture document %d: unknown kind %q", i, kind)
+		}
+		s.objs[res] = append(s.objs[res], o)
+	}
+	for _, ev := range s.events {
+		sort.SliceStable(ev, func(i, j int) bool { return ev[i].Time.After(ev[j].Time) })
+	}
+	return s, nil
+}
+
+// shiftTimes moves every RFC 3339 time string by d.
+func shiftTimes(v any, d time.Duration) any {
+	switch x := v.(type) {
+	case map[string]any:
+		for k, e := range x {
+			x[k] = shiftTimes(e, d)
+		}
+	case []any:
+		for i, e := range x {
+			x[i] = shiftTimes(e, d)
+		}
+	case string:
+		if len(x) >= 20 && x[4] == '-' && x[10] == 'T' {
+			if t, err := time.Parse(time.RFC3339, x); err == nil {
+				return t.Add(d).UTC().Format(time.RFC3339)
+			}
+		}
+	}
+	return v
+}
+
+// List returns the fixture objects of a resource.
+func (s *Source) List(resource string) []map[string]any { return s.objs[resource] }
+
+// Synced is always true.
+func (s *Source) Synced() bool { return true }
+
+// Installed is always true.
+func (s *Source) Installed() bool { return true }
+
+// Events returns the fixture events about an object.
+func (s *Source) Events(_ context.Context, uid string) ([]model.Event, error) {
+	return s.events[uid], nil
+}
