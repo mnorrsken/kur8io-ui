@@ -20,7 +20,8 @@ infrastructure.
 - **Checks and runbooks:** source, `faultWhen`, evidence rules, steps and
   preconditions, circuit breakers, and the objects they link to.
 - **Policy:** the mode asked for and the mode in force per domain, the soak
-  period, maintenance, rate limits, windows, exclusions, plugins.
+  period, auto-approved runbooks, maintenance, rate limits, windows,
+  exclusions, plugins.
 - Kubernetes Events and the YAML of every object. Pages update live.
 
 ## How it works

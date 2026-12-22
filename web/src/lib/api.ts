@@ -1,5 +1,7 @@
 // Thin fetch wrapper for the Go API.
 
+import type { Detail, PolicyObject } from './types';
+
 export class APIError extends Error {
 	constructor(
 		message: string,
@@ -20,6 +22,14 @@ export async function api<T>(path: string, params?: Record<string, string | numb
 		if (s) url += (url.includes('?') ? '&' : '?') + s;
 	}
 	return handle<T>(await fetch(url, { headers: { Accept: 'application/json' } }));
+}
+
+/** The Policy named "cluster", the only one Kuratio reads, or null when there is none. */
+export function clusterPolicy(): Promise<Detail<PolicyObject> | null> {
+	return api<Detail<PolicyObject>>('policies/cluster').catch((e) => {
+		if (e instanceof APIError && e.status === 404) return null;
+		throw e;
+	});
 }
 
 async function handle<T>(res: Response): Promise<T> {

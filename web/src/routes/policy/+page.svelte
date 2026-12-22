@@ -9,25 +9,17 @@
 	import Section from '#lib/components/Section.svelte';
 	import Value from '#lib/components/Value.svelte';
 	import Yaml from '#lib/components/Yaml.svelte';
-	import { api, APIError } from '#lib/api.ts';
+	import { clusterPolicy } from '#lib/api.ts';
 	import { Fetcher } from '#lib/fetcher.svelte.ts';
-	import { duration } from '#lib/format.ts';
+	import { duration, href } from '#lib/format.ts';
 	import { live } from '#lib/live.svelte.ts';
-	import { tone } from '#lib/status.ts';
+	import { pluginActionAllowed, tone } from '#lib/status.ts';
 	import type { Detail, PolicyObject } from '#lib/types.ts';
 
-	// Kuratio reads only the Policy named "cluster".
 	const f = new Fetcher<Detail<PolicyObject> | null>();
 	$effect(() => {
 		live.cluster;
-		f.run(
-			() =>
-				api<Detail<PolicyObject>>('policies/cluster').catch((e) => {
-					if (e instanceof APIError && e.status === 404) return null;
-					throw e;
-				}),
-			'cluster'
-		);
+		f.run(clusterPolicy, 'cluster');
 	});
 	const d = $derived(f.data);
 	const o = $derived(d?.object);
@@ -52,10 +44,23 @@
 				<p class="banner warn">Paused: Kuratio runs no action anywhere until the Policy is unpaused.</p>
 			{/if}
 
+			{#if spec.autoApprove?.includes('*')}
+				<p class="banner warn">
+					Every high-risk runbook is auto-approved: in a domain in enforce, none of them waits for a human.
+				</p>
+			{/if}
+
 			<Section title="Domains" flush>
 				<p class="prose-sm lead">
 					Default mode <Mode mode={spec.defaultMode ?? 'observe'} source="default" />. A domain moves to enforce only after
 					{duration(spec.soakPeriod ?? '168h')} in suggest with no failed or rejected remediation.
+				</p>
+				<p class="prose-sm lead">
+					High-risk runbooks that run without approval in enforce:
+					{#each spec.autoApprove ?? [] as r, i (r)}{#if i > 0}, {/if}{#if r === '*'}all{:else}<a
+								class="link mono"
+								href={href('runbooks', r)}>{r}</a
+							>{/if}{:else}none{/each}.
 				</p>
 				<DomainModes policy={o} />
 			</Section>
@@ -148,7 +153,12 @@
 												{#each p.actions ?? [] as a (a.name)}
 													<span class="act"
 														><span class="mono">{a.name}</span>
-														<Pill tone={tone('risk', a.risk)} text={a.risk} /></span
+														<Pill tone={tone('risk', a.risk)} text={a.risk} />
+														{#if !pluginActionAllowed(o, p.name, a.name)}<Pill
+																tone="none"
+																text="not allowed"
+																title="the Policy's spec.plugins does not list this action, so no runbook may run it"
+															/>{/if}</span
 													>
 												{/each}
 											</td>
@@ -182,6 +192,7 @@
 	}
 	.act {
 		display: inline-flex;
+		flex-wrap: wrap;
 		gap: 6px;
 		align-items: center;
 		margin-right: 10px;

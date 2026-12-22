@@ -303,6 +303,7 @@ export type PolicyObject = KObject<
 		domains?: { name: string; mode: string }[];
 		soakPeriod?: string;
 		settlePeriod?: string;
+		autoApprove?: string[];
 		paused?: boolean;
 		rateLimits?: {
 			maxActionsPerHour?: number;

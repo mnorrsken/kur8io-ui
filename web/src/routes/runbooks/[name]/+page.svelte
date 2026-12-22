@@ -12,12 +12,12 @@
 	import Section from '#lib/components/Section.svelte';
 	import Time from '#lib/components/Time.svelte';
 	import Yaml from '#lib/components/Yaml.svelte';
-	import { api } from '#lib/api.ts';
+	import { api, clusterPolicy } from '#lib/api.ts';
 	import { Fetcher } from '#lib/fetcher.svelte.ts';
 	import { duration, href } from '#lib/format.ts';
 	import { live } from '#lib/live.svelte.ts';
-	import { tone } from '#lib/status.ts';
-	import type { Detail, RunbookObject } from '#lib/types.ts';
+	import { autoApproved, tone } from '#lib/status.ts';
+	import type { Detail, PolicyObject, RunbookObject } from '#lib/types.ts';
 
 	const name = $derived(page.params.name ?? '');
 	const f = new Fetcher<Detail<RunbookObject>>();
@@ -26,6 +26,13 @@
 		const n = name;
 		f.run(() => api<Detail<RunbookObject>>('runbooks/' + encodeURIComponent(n)), n);
 	});
+	// The Policy says whether a high-risk runbook needs approval.
+	const pf = new Fetcher<Detail<PolicyObject> | null>();
+	$effect(() => {
+		live.cluster;
+		pf.run(clusterPolicy, 'cluster');
+	});
+	const policyKnown = $derived(!pf.loading && !pf.error);
 	const d = $derived(f.data);
 	const o = $derived(d?.object);
 	const spec = $derived(o?.spec ?? {});
@@ -57,7 +64,22 @@
 			<p class="banner bad"><span class="mono">{ready.reason}</span>: {ready.message}</p>
 		{/if}
 		{#if spec.risk === 'high'}
-			<p class="banner info">High risk: every remediation from this runbook waits for a human, in every mode.</p>
+			{#if !policyKnown}
+				<p class="banner info">High risk: waits for a human, unless the Policy auto-approves it.</p>
+			{:else if autoApproved(pf.data?.object, name)}
+				{#if d.mode === 'enforce'}
+					<p class="banner warn">High risk, and auto-approved by the Policy: it runs without waiting for a human.</p>
+				{:else}
+					<p class="banner info">
+						High risk. The Policy auto-approves it, but only in enforce; domain {spec.domain} is in {d.mode}.
+					</p>
+				{/if}
+			{:else}
+				<p class="banner info">
+					High risk: every remediation from this runbook waits for a human{#if spec.lastResort}, except in enforce as a
+						last resort while the API is down{/if}.
+				</p>
+			{/if}
 		{/if}
 
 		<div class="grid2">

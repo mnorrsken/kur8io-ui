@@ -20,6 +20,12 @@ spec:
   - name: storage
     mode: observe
   soakPeriod: 168h0m0s
+  autoApprove:
+  - reboot-hung-node
+  plugins:
+  - name: cilium
+    actions: [RestartAgent]
+  - name: ceph
   rateLimits:
     maxActionsPerHour: 10
     backoffBase: 1m0s
@@ -84,6 +90,9 @@ status:
     version: 0.1.0
     apiVersion: v1
     probes: [Health]
+    actions:
+    - name: RestartDaemon
+      risk: low
 ---
 apiVersion: kur8io.nlforge.se/v1alpha1
 kind: Check

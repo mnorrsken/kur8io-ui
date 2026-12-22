@@ -5,6 +5,16 @@ All notable changes to this project are documented here. Headings use
 
 ## [Unreleased]
 
+### Added
+
+- Policy page: the high-risk runbooks that run without approval
+  (`spec.autoApprove`), and which plugin actions the Policy does not allow.
+
+### Fixed
+
+- A runbook page no longer says that high risk always waits for a human: it
+  follows the Policy's `autoApprove` and the offline last resort.
+
 ## [0.1.0] - 2026-12-21
 
 ### Added

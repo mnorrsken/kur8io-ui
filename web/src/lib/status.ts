@@ -1,6 +1,8 @@
 // Tones for status pills. Every pill shows its text too; the tone only adds
 // a colored dot.
 
+import type { PolicyObject } from './types';
+
 export type Tone = 'bad' | 'high' | 'warn' | 'info' | 'ok' | 'none';
 
 const tones: Record<string, Record<string, Tone>> = {
@@ -42,9 +44,20 @@ export function modeHelp(mode?: string): string {
 		case 'suggest':
 			return 'creates remediations that wait for approval';
 		case 'enforce':
-			return 'runs low-risk runbooks on its own';
+			return 'runs low-risk runbooks on its own, and high-risk ones the Policy auto-approves';
 	}
 	return '';
+}
+
+/** Whether the Policy's autoApprove names this high-risk runbook ("*" names all). It counts only in enforce. */
+export function autoApproved(policy: PolicyObject | null | undefined, runbook: string): boolean {
+	const names = policy?.spec?.autoApprove ?? [];
+	return names.includes('*') || names.includes(runbook);
+}
+
+/** Whether the Policy lets runbooks run this action of a plugin. */
+export function pluginActionAllowed(policy: PolicyObject, plugin: string, action: string): boolean {
+	return !!policy.spec?.plugins?.find((p) => p.name === plugin)?.actions?.includes(action);
 }
 
 /** Says where a domain's mode comes from. */
