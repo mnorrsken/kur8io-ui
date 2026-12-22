@@ -327,6 +327,7 @@ export type PolicyObject = KObject<
 		notification?: { webhookURL?: { name: string; key: string }; alertmanagerURL?: string };
 		plugins?: { name: string; actions?: string[] }[];
 		volumeExpansion?: { maxSize?: string };
+		infraNamespaces?: string[];
 	},
 	{
 		domains?: DomainStatus[];

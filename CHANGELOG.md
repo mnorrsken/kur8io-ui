@@ -5,6 +5,13 @@ All notable changes to this project are documented here. Headings use
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-23
+
+### Added
+
+- The Policy page shows the infrastructure namespaces (`infraNamespaces`, Kuratio
+  v0.7.0).
+
 ## [0.3.0] - 2026-12-23
 
 ### Changed

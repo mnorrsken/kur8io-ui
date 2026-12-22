@@ -121,6 +121,13 @@
 						</dd>
 					</dl>
 				</Section>
+				<Section title="Infrastructure namespaces" count={spec.infraNamespaces?.length ?? 0}>
+					<p class="mono">{spec.infraNamespaces?.join(', ') || 'none'}</p>
+					<p class="muted prose-sm note">
+						The rules about resource limits and quotas look at these, and always at kube-system and Kuratio's own
+						namespace. Needs Kuratio v0.7.0.
+					</p>
+				</Section>
 			</div>
 
 			<div class="grid2">

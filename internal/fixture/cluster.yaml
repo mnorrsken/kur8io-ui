@@ -33,6 +33,9 @@ spec:
     circuitBreakerFailures: 3
   volumeExpansion:
     maxSize: 100Gi
+  infraNamespaces:
+  - rook-ceph
+  - ingress-nginx
   maintenanceWindows:
   - name: weekly-patching
     schedule: "0 2 * * 6"
