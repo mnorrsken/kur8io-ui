@@ -5,6 +5,16 @@ All notable changes to this project are documented here. Headings use
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-23
+
+### Changed
+
+- Green colors instead of blue, and a new icon: a white pharmacy cross on a
+  green heptagon. Blue is still the color of the info status.
+- Kuratio's own rules are now those of v0.7.0. The UI knows that its new actions
+  `RemoveUnusedImages`, `VacuumJournal` and `RestartTimeSync` run on the node
+  agent, and says so when the agent is turned off.
+
 ## [0.2.0] - 2026-12-22
 
 ### Added
