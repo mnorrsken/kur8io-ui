@@ -199,6 +199,9 @@ type RunbookRow struct {
 	Ready        *Cond    `json:"ready,omitempty"`
 	OpenBreakers int      `json:"openBreakers"`
 	Mode         string   `json:"mode"`
+	// RunsOn is who runs the steps: controller, agent or both.
+	RunsOn []string `json:"runsOn"`
+	Next   Next     `json:"next"`
 }
 
 // RunbookRow builds the row of a runbook.
@@ -208,7 +211,7 @@ func (s *Snapshot) RunbookRow(o *Object[kv1.Runbook]) RunbookRow {
 		Name: rb.Name, Domain: string(rb.Spec.Domain), Diagnosis: string(rb.Spec.Diagnosis.Name),
 		Checks: append([]string{}, rb.Spec.Diagnosis.Checks...), Risk: string(rb.Spec.Risk), Actions: []string{},
 		Offline: rb.Spec.Offline, LastResort: rb.Spec.LastResort, Cooldown: dur(rb.Spec.Cooldown),
-		Ready: cond(rb.Status.Conditions, kv1.ConditionReady),
+		Ready: cond(rb.Status.Conditions, kv1.ConditionReady), RunsOn: runners(rb), Next: s.Next(rb),
 	}
 	r.Mode, _ = s.Mode(r.Domain)
 	for _, st := range rb.Spec.Steps {

@@ -2,7 +2,7 @@
 	import Mode from './Mode.svelte';
 	import Pill from './Pill.svelte';
 	import { duration, href } from '../format';
-	import { tone } from '../status';
+	import { nextHelp, tone } from '../status';
 	import type { RunbookRow } from '../types';
 
 	let { rows, empty = 'No runbooks.' }: { rows: RunbookRow[]; empty?: string } = $props();
@@ -13,7 +13,7 @@
 		<table class="table">
 			<thead>
 				<tr>
-					<th>Runbook</th><th>Domain</th><th>Mode</th><th>Diagnosis</th><th>Checks</th><th>Risk</th><th>Actions</th><th
+					<th>Runbook</th><th>Domain</th><th>Mode</th><th>Diagnosis</th><th>Checks</th><th>Risk</th><th>What happens</th><th>Actions</th><th
 						>Cooldown</th
 					><th class="r">Open breakers</th>
 				</tr>
@@ -38,6 +38,7 @@
 							{#if r.offline}<span class="pill" title="may run from the agent's cache while the API is down">offline</span>{/if}
 							{#if r.lastResort}<span class="pill" title="runs only after the low-risk runbooks failed, API down">last resort</span>{/if}
 						</td>
+						<td><Pill tone={nextHelp(r.next.next).tone} text={nextHelp(r.next.next).short} title={r.next.message} /></td>
 						<td class="mono">{r.actions.join(' → ')}</td>
 						<td class="num">{duration(r.cooldown) || '—'}</td>
 						<td class="r num">{#if r.openBreakers}<Pill tone="bad" text={String(r.openBreakers)} />{/if}</td>

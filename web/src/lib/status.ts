@@ -1,7 +1,7 @@
 // Tones for status pills. Every pill shows its text too; the tone only adds
 // a colored dot.
 
-import type { PolicyObject } from './types';
+import type { IncidentObject, PolicyObject } from './types';
 
 export type Tone = 'bad' | 'high' | 'warn' | 'info' | 'ok' | 'none';
 
@@ -49,10 +49,40 @@ export function modeHelp(mode?: string): string {
 	return '';
 }
 
-/** Whether the Policy's autoApprove names this high-risk runbook ("*" names all). It counts only in enforce. */
-export function autoApproved(policy: PolicyObject | null | undefined, runbook: string): boolean {
-	const names = policy?.spec?.autoApprove ?? [];
-	return names.includes('*') || names.includes(runbook);
+const undiagnosedReasons: Record<string, string> = {
+	NoMatch: 'no runbook can repair this fault',
+	Conflict: 'more than one runbook matches',
+	VerificationFailed: 'a runbook ran, but verification failed after its retries',
+	Reopened: 'the fault keeps coming back after verified fixes'
+};
+
+/** Why an incident is Undiagnosed: Kuratio's own message, which says more than the reason, or else the reason in words. */
+export function undiagnosedText(status: IncidentObject['status']): string {
+	const message = status?.history?.findLast((h) => h.phase === 'Undiagnosed')?.message;
+	return message || undiagnosedReasons[status?.undiagnosedReason ?? ''] || '';
+}
+
+/** What Kuratio does with an incident a runbook diagnoses, in words, with the tone of its pill and its banner. */
+export function nextHelp(next?: string): { short: string; text: string; tone: Tone } {
+	switch (next) {
+		case 'Record':
+			return { short: 'records only', text: 'Kuratio only records the incident and changes nothing', tone: 'none' };
+		case 'Report':
+			return { short: 'goes to a human', text: 'Kuratio cannot run it: the incident goes to a human', tone: 'warn' };
+		case 'Skip':
+			return { short: 'skipped', text: 'Kuratio creates a remediation and skips it', tone: 'warn' };
+		case 'Approval':
+			return { short: 'waits for approval', text: 'Kuratio creates a remediation that waits for a human', tone: 'high' };
+		case 'Run':
+			return { short: 'runs on its own', text: 'Kuratio runs it without waiting for a human', tone: 'info' };
+	}
+	return { short: next || 'unknown', text: next || 'unknown', tone: 'none' };
+}
+
+/** Kuratio's message when it is installed without the node agent, or "". Before v0.6.0 it does not say. */
+export function nodeAgentOff(policy?: PolicyObject | null): string {
+	const c = policy?.status?.conditions?.find((c) => c.type === 'NodeAgent');
+	return c?.status === 'False' ? c.message || 'the node agent is turned off' : '';
 }
 
 /** Whether the Policy lets runbooks run this action of a plugin. */

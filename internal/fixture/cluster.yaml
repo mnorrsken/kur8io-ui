@@ -50,6 +50,11 @@ status:
     reason: Valid
     message: policy is valid
     lastTransitionTime: "2025-12-20T09:00:00Z"
+  - type: NodeAgent
+    status: "True"
+    reason: Installed
+    message: the node agent is installed
+    lastTransitionTime: "2025-12-20T09:00:00Z"
   domains:
   - name: node
     mode: enforce

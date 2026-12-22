@@ -82,6 +82,17 @@ export interface RunbookRow {
 	ready?: Cond;
 	openBreakers: number;
 	mode: string;
+	/** Who runs the steps: "controller", "agent" or both. */
+	runsOn: string[];
+	next: Next;
+}
+
+/** What Kuratio does with an incident this runbook diagnoses, by its own rules. */
+export interface Next {
+	next: string;
+	reason: string;
+	message: string;
+	risk: string;
 }
 
 export interface DomainRow {

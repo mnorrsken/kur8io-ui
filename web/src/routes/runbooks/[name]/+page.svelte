@@ -7,17 +7,18 @@
 	import IncidentTable from '#lib/components/IncidentTable.svelte';
 	import Loading from '#lib/components/Loading.svelte';
 	import Mode from '#lib/components/Mode.svelte';
+	import NextBanner from '#lib/components/NextBanner.svelte';
 	import Pill from '#lib/components/Pill.svelte';
 	import RemediationTable from '#lib/components/RemediationTable.svelte';
 	import Section from '#lib/components/Section.svelte';
 	import Time from '#lib/components/Time.svelte';
 	import Yaml from '#lib/components/Yaml.svelte';
-	import { api, clusterPolicy } from '#lib/api.ts';
+	import { api } from '#lib/api.ts';
 	import { Fetcher } from '#lib/fetcher.svelte.ts';
 	import { duration, href } from '#lib/format.ts';
 	import { live } from '#lib/live.svelte.ts';
-	import { autoApproved, tone } from '#lib/status.ts';
-	import type { Detail, PolicyObject, RunbookObject } from '#lib/types.ts';
+	import { tone } from '#lib/status.ts';
+	import type { Detail, RunbookObject } from '#lib/types.ts';
 
 	const name = $derived(page.params.name ?? '');
 	const f = new Fetcher<Detail<RunbookObject>>();
@@ -26,13 +27,6 @@
 		const n = name;
 		f.run(() => api<Detail<RunbookObject>>('runbooks/' + encodeURIComponent(n)), n);
 	});
-	// The Policy says whether a high-risk runbook needs approval.
-	const pf = new Fetcher<Detail<PolicyObject> | null>();
-	$effect(() => {
-		live.cluster;
-		pf.run(clusterPolicy, 'cluster');
-	});
-	const policyKnown = $derived(!pf.loading && !pf.error);
 	const d = $derived(f.data);
 	const o = $derived(d?.object);
 	const spec = $derived(o?.spec ?? {});
@@ -51,6 +45,13 @@
 	{#if d && o}
 		<div class="head">
 			<Pill tone={tone('risk', spec.risk)} text="{spec.risk} risk" />
+			{#if d.runbook && d.runbook.next.risk !== spec.risk}
+				<Pill
+					tone={tone('risk', d.runbook.next.risk)}
+					text="runs at {d.runbook.next.risk} risk"
+					title="a plugin declares its action as {d.runbook.next.risk} risk, or no plugin has declared it"
+				/>
+			{/if}
 			{#if spec.offline}<span class="pill" title="may run from the agent's cache while the API is down">offline</span>{/if}
 			{#if spec.lastResort}<span class="pill" title="runs only after the low-risk runbooks failed, API down"
 					>last resort</span
@@ -63,22 +64,10 @@
 		{#if ready && ready.status !== 'True'}
 			<p class="banner bad"><span class="mono">{ready.reason}</span>: {ready.message}</p>
 		{/if}
-		{#if spec.risk === 'high'}
-			{#if !policyKnown}
-				<p class="banner info">High risk: waits for a human, unless the Policy auto-approves it.</p>
-			{:else if autoApproved(pf.data?.object, name)}
-				{#if d.mode === 'enforce'}
-					<p class="banner warn">High risk, and auto-approved by the Policy: it runs without waiting for a human.</p>
-				{:else}
-					<p class="banner info">
-						High risk. The Policy auto-approves it, but only in enforce; domain {spec.domain} is in {d.mode}.
-					</p>
-				{/if}
-			{:else}
-				<p class="banner info">
-					High risk: every remediation from this runbook waits for a human{#if spec.lastResort}, except in enforce as a
-						last resort while the API is down{/if}.
-				</p>
+		{#if d.runbook}
+			<NextBanner next={d.runbook.next} lead="When this runbook matches an incident" />
+			{#if d.runbook.next.reason === 'AwaitingApproval' && d.mode === 'enforce' && spec.lastResort}
+				<p class="banner info">As a last resort while the API is down, it runs without a human.</p>
 			{/if}
 		{/if}
 

@@ -31,9 +31,12 @@ func obj(kind, name string, spec, status map[string]any) map[string]any {
 
 func TestMode(t *testing.T) {
 	policy := obj("Policy", "cluster",
-		map[string]any{"defaultMode": "suggest", "domains": []any{map[string]any{"name": "dns", "mode": "enforce"}}},
-		// The controller holds etcd in suggest while it soaks.
-		map[string]any{"domains": []any{map[string]any{"name": "etcd", "mode": "suggest", "sinceTime": "2026-01-01T00:00:00Z"}}})
+		map[string]any{"defaultMode": "suggest", "domains": []any{
+			map[string]any{"name": "dns", "mode": "enforce"}, map[string]any{"name": "etcd", "mode": "enforce"},
+			map[string]any{"name": "node", "mode": "enforce"}}},
+		// The controller holds etcd in suggest while it soaks; node is done.
+		map[string]any{"domains": []any{map[string]any{"name": "etcd", "mode": "suggest", "sinceTime": "2026-01-01T00:00:00Z"},
+			map[string]any{"name": "node", "mode": "enforce", "enforceTime": "2026-01-01T00:00:00Z"}}})
 	tests := []struct {
 		name   string
 		src    mapSource
@@ -44,7 +47,8 @@ func TestMode(t *testing.T) {
 		{"no policy", mapSource{}, "dns", "observe", "none"},
 		{"other policy name", mapSource{model.Policies: {obj("Policy", "other", map[string]any{"defaultMode": "enforce"}, nil)}}, "dns", "observe", "none"},
 		{"from status", mapSource{model.Policies: {policy}}, "etcd", "suggest", "status"},
-		{"from spec", mapSource{model.Policies: {policy}}, "dns", "enforce", "spec"},
+		{"soak over", mapSource{model.Policies: {policy}}, "node", "enforce", "status"},
+		{"enforce not reported yet", mapSource{model.Policies: {policy}}, "dns", "suggest", "spec"},
 		{"default", mapSource{model.Policies: {policy}}, "cni", "suggest", "default"},
 	}
 	for _, tt := range tests {

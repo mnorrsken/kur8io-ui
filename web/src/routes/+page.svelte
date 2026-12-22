@@ -11,6 +11,7 @@
 	import { Fetcher } from '#lib/fetcher.svelte.ts';
 	import { qs } from '#lib/format.ts';
 	import { live } from '#lib/live.svelte.ts';
+	import { nodeAgentOff } from '#lib/status.ts';
 	import type { Overview } from '#lib/types.ts';
 
 	const f = new Fetcher<Overview>();
@@ -44,6 +45,10 @@
 			<p class="banner warn">
 				No Policy named <span class="mono">cluster</span>: every domain observes and nothing is changed.
 			</p>
+		{/if}
+
+		{#if nodeAgentOff(o.policy)}
+			<p class="banner info">Kuratio says: {nodeAgentOff(o.policy)}.</p>
 		{/if}
 
 		<div class="tiles">

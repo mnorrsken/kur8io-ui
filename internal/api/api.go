@@ -260,6 +260,8 @@ func (s *Server) runbook(w http.ResponseWriter, r *http.Request) {
 	}
 	rb := &o.Typed
 	d := s.detail(r, o.Raw, string(rb.UID), string(rb.Spec.Domain))
+	row := snap.RunbookRow(o)
+	d.Runbook = &row
 	for _, name := range rb.Spec.Diagnosis.Checks {
 		if c, ok := snap.Checks[name]; ok {
 			d.Checks = append(d.Checks, snap.CheckRow(c))

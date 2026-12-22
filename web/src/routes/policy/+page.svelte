@@ -13,7 +13,7 @@
 	import { Fetcher } from '#lib/fetcher.svelte.ts';
 	import { duration, href } from '#lib/format.ts';
 	import { live } from '#lib/live.svelte.ts';
-	import { pluginActionAllowed, tone } from '#lib/status.ts';
+	import { nodeAgentOff, pluginActionAllowed, tone } from '#lib/status.ts';
 	import type { Detail, PolicyObject } from '#lib/types.ts';
 
 	const f = new Fetcher<Detail<PolicyObject> | null>();
@@ -42,6 +42,10 @@
 		{#if d && o}
 			{#if spec.paused}
 				<p class="banner warn">Paused: Kuratio runs no action anywhere until the Policy is unpaused.</p>
+			{/if}
+
+			{#if nodeAgentOff(o)}
+				<p class="banner info">Kuratio says: {nodeAgentOff(o)}.</p>
 			{/if}
 
 			{#if spec.autoApprove?.includes('*')}

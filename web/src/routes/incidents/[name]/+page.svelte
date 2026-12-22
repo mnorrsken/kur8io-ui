@@ -4,6 +4,7 @@
 	import Events from '#lib/components/Events.svelte';
 	import Loading from '#lib/components/Loading.svelte';
 	import Mode from '#lib/components/Mode.svelte';
+	import NextBanner from '#lib/components/NextBanner.svelte';
 	import Pill from '#lib/components/Pill.svelte';
 	import RemediationTable from '#lib/components/RemediationTable.svelte';
 	import RunbookTable from '#lib/components/RunbookTable.svelte';
@@ -14,7 +15,7 @@
 	import { Fetcher } from '#lib/fetcher.svelte.ts';
 	import { datetime, href, targetText } from '#lib/format.ts';
 	import { live } from '#lib/live.svelte.ts';
-	import { tone } from '#lib/status.ts';
+	import { tone, undiagnosedText } from '#lib/status.ts';
 	import type { Detail, IncidentObject } from '#lib/types.ts';
 
 	const name = $derived(page.params.name ?? '');
@@ -28,13 +29,6 @@
 	const o = $derived(d?.object);
 	const st = $derived(o?.status ?? {});
 	const others = $derived((d?.runbooks ?? []).filter((r) => r.name !== d?.runbook?.name));
-
-	const undiagnosedText: Record<string, string> = {
-		NoMatch: 'No diagnosis matches the evidence.',
-		Conflict: 'Two diagnoses match and disagree.',
-		VerificationFailed: 'A runbook ran, but verification failed after its retries.',
-		Reopened: 'The fault keeps coming back after verified fixes.'
-	};
 
 	function prettyJSON(s?: string): string {
 		if (!s) return '';
@@ -63,8 +57,10 @@
 
 		{#if st.phase === 'Undiagnosed'}
 			<p class="banner bad">
-				Needs a human. {undiagnosedText[st.undiagnosedReason ?? ''] ?? st.undiagnosedReason ?? ''}
+				Needs a human. <span class="mono">{st.undiagnosedReason}</span>: {undiagnosedText(st)}
 			</p>
+		{:else if st.phase === 'Diagnosed' && !st.remediationRef && d.runbook}
+			<NextBanner next={d.runbook.next} lead="What happens next" />
 		{/if}
 
 		<div class="grid2">

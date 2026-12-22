@@ -5,6 +5,35 @@ All notable changes to this project are documented here. Headings use
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-22
+
+### Added
+
+- What Kuratio does when a runbook matches: records only, goes to a human,
+  skipped, waits for approval, or runs on its own, with the reason. Shown on
+  the runbook page, in every runbook table, and on a diagnosed incident that
+  has no remediation yet. The answer comes from Kuratio's own rules
+  (`pkg/decision`, v0.6.0); a cluster with another Kuratio version may decide
+  otherwise.
+- The overview and the Policy page say when Kuratio runs without the node agent
+  (needs Kuratio v0.6.0).
+- A runbook page says when a plugin raises the risk the runbook runs at.
+
+### Changed
+
+- Kuratio's Go types are pinned to v0.6.0, and the Kubernetes modules to
+  v0.38.0.
+
+### Fixed
+
+- An Undiagnosed incident shows Kuratio's own message in the banner. It said
+  that no diagnosis matches also when a runbook fits but needs the node agent,
+  which is turned off.
+- A domain set to enforce shows as suggest until the Policy's status says that
+  its soak period is over, as Kuratio treats it. Before the controller had
+  reported the domain, or when it is covered by `defaultMode`, it showed as
+  enforce.
+
 ## [0.1.1] - 2026-12-22
 
 ### Added

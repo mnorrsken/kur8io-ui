@@ -1,16 +1,26 @@
 import { describe, expect, it } from 'vitest';
-import { autoApproved, pluginActionAllowed } from './status';
+import { nextHelp, nodeAgentOff, pluginActionAllowed, undiagnosedText } from './status';
 import type { PolicyObject } from './types';
 
 const policy = (spec: PolicyObject['spec']): PolicyObject => ({ metadata: { name: 'cluster' }, spec });
 
-describe('autoApproved', () => {
-	it('follows the Policy', () => {
-		expect(autoApproved(null, 'reboot')).toBe(false);
-		expect(autoApproved(policy({}), 'reboot')).toBe(false);
-		expect(autoApproved(policy({ autoApprove: ['other'] }), 'reboot')).toBe(false);
-		expect(autoApproved(policy({ autoApprove: ['reboot'] }), 'reboot')).toBe(true);
-		expect(autoApproved(policy({ autoApprove: ['*'] }), 'reboot')).toBe(true);
+describe('nodeAgentOff', () => {
+	it('speaks only when Kuratio reports the agent off', () => {
+		const p = (status: string): PolicyObject => ({
+			metadata: { name: 'cluster' },
+			status: { conditions: [{ type: 'NodeAgent', status, message: 'turned off' }] }
+		});
+		expect(nodeAgentOff(p('False'))).toBe('turned off');
+		expect(nodeAgentOff(p('True'))).toBe('');
+		expect(nodeAgentOff(policy({}))).toBe('');
+		expect(nodeAgentOff(null)).toBe('');
+	});
+});
+
+describe('nextHelp', () => {
+	it('shows a value it does not know', () => {
+		expect(nextHelp('Run').short).toBe('runs on its own');
+		expect(nextHelp('Later').short).toBe('Later');
 	});
 });
 
@@ -20,5 +30,22 @@ describe('pluginActionAllowed', () => {
 		expect(pluginActionAllowed(p, 'cilium', 'RestartAgent')).toBe(true);
 		expect(pluginActionAllowed(p, 'ceph', 'RestartDaemon')).toBe(false);
 		expect(pluginActionAllowed(p, 'flannel', 'RestartDaemon')).toBe(false);
+	});
+});
+
+describe('undiagnosedText', () => {
+	it('prefers the message of the latest Undiagnosed episode', () => {
+		const history = [
+			{ time: '2026-01-01T10:00:00Z', phase: 'Undiagnosed', message: 'no runbook matches' },
+			{ time: '2026-01-01T11:00:00Z', phase: 'Detected', message: 'the fault came back' },
+			{ time: '2026-01-01T11:01:00Z', phase: 'Undiagnosed', message: 'runbook reboot fits, but it needs the node agent' }
+		];
+		expect(undiagnosedText({ undiagnosedReason: 'NoMatch', history })).toBe(
+			'runbook reboot fits, but it needs the node agent'
+		);
+	});
+	it('falls back to the reason in words', () => {
+		expect(undiagnosedText({ undiagnosedReason: 'Conflict' })).toBe('more than one runbook matches');
+		expect(undiagnosedText({ undiagnosedReason: 'New' })).toBe('');
 	});
 });

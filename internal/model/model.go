@@ -1,7 +1,8 @@
 // Package model links Kuratio's objects to each other and turns them into
 // the rows and summaries the UI shows. Objects stay raw maps for the
-// browser; the typed copy (Kuratio's Go types) is used only to find links,
-// so fields newer than those types still reach the UI.
+// browser; the typed copy (Kuratio's Go types) is used only to find links and
+// to ask Kuratio's own rules (pkg/decision) what happens next, so fields newer
+// than those types still reach the UI.
 package model
 
 import (
@@ -15,6 +16,7 @@ import (
 	"k8s.io/apimachinery/pkg/runtime"
 
 	kv1 "github.com/mnorrsken/kur8io/api/v1alpha1"
+	"github.com/mnorrsken/kur8io/pkg/decision"
 )
 
 // Resource names of Kuratio's kinds.
@@ -134,28 +136,25 @@ func (s *Snapshot) Policy() *Object[kv1.Policy] {
 	return nil
 }
 
-// Mode returns the mode in force for a domain and where it comes from:
-// "status" (the controller's view, which counts the soak period), "spec",
-// "default" (the Policy's defaultMode) or "none" (no Policy: observe).
+// Mode returns the mode in force for a domain, as Kuratio's own rules give it,
+// and where it comes from: "status" (the controller reports it, the soak
+// period counted), "spec", "default" (the Policy's defaultMode) or "none" (no
+// Policy: observe).
 func (s *Snapshot) Mode(domain string) (string, string) {
 	p := s.Policy()
 	if p == nil {
-		return string(kv1.ModeObserve), "none"
+		return string(decision.DefaultMode), "none"
 	}
+	mode, key := decision.ModeFor(&p.Typed, kv1.Domain(domain)), decision.SoakKey(&p.Typed, kv1.Domain(domain))
 	for _, d := range p.Typed.Status.Domains {
-		if d.Name == domain && d.Mode != "" {
-			return string(d.Mode), "status"
+		if d.Name == key && d.Mode == mode {
+			return string(mode), "status"
 		}
 	}
-	for _, d := range p.Typed.Spec.Domains {
-		if string(d.Name) == domain && d.Mode != "" {
-			return string(d.Mode), "spec"
-		}
+	if key == decision.SoakAll {
+		return string(mode), "default"
 	}
-	if p.Typed.Spec.DefaultMode != "" {
-		return string(p.Typed.Spec.DefaultMode), "default"
-	}
-	return string(kv1.ModeObserve), "default"
+	return string(mode), "spec"
 }
 
 // Open reports whether an incident still needs something: every phase but

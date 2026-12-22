@@ -42,12 +42,7 @@
 		for (const s of st.steps ?? []) if (!spec.some((x) => x.name === s.name)) out.push({ name: s.name, status: s });
 		return out;
 	});
-	const runner = $derived(
-		runsOn(
-			steps.flatMap((s) => (s.step ? [s.step.action] : [])),
-			o?.spec?.nodeName
-		)
-	);
+	const runner = $derived(runsOn(d?.runbook?.runsOn ?? [], o?.spec?.nodeName));
 </script>
 
 <svelte:head><title>{name} · Remediations · Kuratio</title></svelte:head>

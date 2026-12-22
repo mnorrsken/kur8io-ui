@@ -28,14 +28,10 @@ describe('ago', () => {
 });
 
 describe('runsOn', () => {
-	it('tells controller actions from agent actions', () => {
-		expect(runsOn([{ type: 'ExpandPVC' }], 'worker-2')).toBe('the controller');
-		expect(runsOn([{ type: 'RebootNode' }], 'worker-2')).toBe('the agent on worker-2');
-		expect(runsOn([{ type: 'Plugin', plugin: { scope: 'Node' } }], 'worker-2')).toBe('the agent on worker-2');
-		expect(runsOn([{ type: 'Plugin', plugin: { scope: 'Cluster' } }], 'worker-2')).toBe('the controller');
-		expect(runsOn([{ type: 'Cordon' }, { type: 'RebootNode' }], 'worker-2')).toBe(
-			'the controller and the agent on worker-2'
-		);
+	it('names the controller and the agent', () => {
+		expect(runsOn(['controller'], 'worker-2')).toBe('the controller');
+		expect(runsOn(['agent'])).toBe('the node agent');
+		expect(runsOn(['controller', 'agent'], 'worker-2')).toBe('the controller and the agent on worker-2');
 		expect(runsOn([])).toBe('');
 	});
 });
