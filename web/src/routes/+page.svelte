@@ -39,7 +39,7 @@
 				<span class="mono">kur8io.nlforge.se</span>). The UI checks again every minute.
 			</p>
 		{/if}
-		{#if o.policy?.spec?.paused}
+		{#if o.paused}
 			<p class="banner warn">The Policy is paused: Kuratio runs no action anywhere.</p>
 		{:else if o.installed && !o.policy}
 			<p class="banner warn">
@@ -77,6 +77,12 @@
 		<Section title="Waiting for approval" count={o.awaitingApproval.length} flush>
 			<RemediationTable rows={o.awaitingApproval} empty="Nothing waits for approval." />
 		</Section>
+
+		{#if o.held.length}
+			<Section title="Held by Kuratio for now" count={o.held.length} flush>
+				<RemediationTable rows={o.held} />
+			</Section>
+		{/if}
 
 		<Section title="Open incidents" count={o.openIncidents.length} flush>
 			<IncidentTable rows={o.openIncidents} empty="No open incidents." />

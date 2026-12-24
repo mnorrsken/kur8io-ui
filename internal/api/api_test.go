@@ -110,6 +110,19 @@ func TestIncidentDetail(t *testing.T) {
 	}
 }
 
+func TestIncidentMaintenance(t *testing.T) {
+	srv := newTestServer(t, nil)
+	var held, other Detail
+	get(t, srv, "/api/v1/incidents/kubelet-worker-4-d08", &held)
+	if held.Maintenance == nil || held.Maintenance.Reason != "Settling" || held.Maintenance.UntilTime == nil {
+		t.Errorf("maintenance = %+v", held.Maintenance)
+	}
+	get(t, srv, "/api/v1/incidents/pvc-shop-data-0-e55", &other)
+	if other.Maintenance != nil {
+		t.Errorf("incident without a node: maintenance = %+v", other.Maintenance)
+	}
+}
+
 func TestRemediationDetail(t *testing.T) {
 	srv := newTestServer(t, nil)
 	var d RemediationDetail
@@ -119,6 +132,9 @@ func TestRemediationDetail(t *testing.T) {
 	}
 	if d.RunbookChanged {
 		t.Error("runbook generation matches, want not changed")
+	}
+	if d.Blocked != model.BlockedApproval {
+		t.Errorf("blocked = %q", d.Blocked)
 	}
 	if d.Mode != "suggest" {
 		t.Errorf("mode = %s", d.Mode)

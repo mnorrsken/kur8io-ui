@@ -40,6 +40,7 @@ func TestNext(t *testing.T) {
 		{"agent off", policy("enforce", "False"), runbook("low", restart, reboot), "Report", "NoNodeAgent", "low", []string{"controller", "agent"}},
 		{"agent off, not needed", policy("enforce", "False"), runbook("low", restart), "Run", "LowRisk", "low", []string{"controller"}},
 		{"agent not reported", policy("enforce", ""), runbook("low", reboot), "Run", "LowRisk", "low", []string{"agent"}},
+		{"action new in v0.8.0, agent off", policy("enforce", "False"), runbook("low", map[string]any{"type": "FlushStaleConntrack"}), "Report", "NoNodeAgent", "low", []string{"agent"}},
 		{"plugin action not allowed", policy("enforce", "True"), runbook("low", plugin), "Skip", "PluginNotAllowed", "high", []string{"controller"}},
 	}
 	for _, tt := range tests {
@@ -57,5 +58,73 @@ func TestNext(t *testing.T) {
 				t.Errorf("runs on %v, want %v", row.RunsOn, tt.runsOn)
 			}
 		})
+	}
+}
+
+func TestBlocked(t *testing.T) {
+	tests := []struct {
+		name            string
+		phase, approval string
+		status, reason  string // of the Progressing condition; none if empty
+		want            model.Blocked
+	}{
+		{"new", "", "", "", "", ""},
+		{"held before the start", "Pending", "", "False", "Cooldown", model.BlockedHeld},
+		{"waits for a human", "AwaitingApproval", "", "False", "AwaitingApproval", model.BlockedApproval},
+		{"approved, Kuratio has not looked", "AwaitingApproval", "Approved", "False", "AwaitingApproval", ""},
+		{"approved, then held", "AwaitingApproval", "Approved", "False", "MaintenanceWindow", model.BlockedHeld},
+		{"running", "Running", "", "True", "StepRunning", ""},
+		{"held before a step", "Running", "", "False", "Paused", model.BlockedHeld},
+		{"skipped", "Skipped", "", "False", "CircuitOpen", model.BlockedStopped},
+		{"rejected", "Rejected", "Rejected", "False", "Rejected", model.BlockedStopped},
+		{"done", "Succeeded", "", "False", "Succeeded", ""},
+		{"failed", "Failed", "", "False", "Failed", ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			status := map[string]any{"phase": tt.phase}
+			if tt.status != "" {
+				status["conditions"] = []any{map[string]any{"type": "Progressing", "status": tt.status, "reason": tt.reason}}
+			}
+			s := model.Build(mapSource{model.Remediations: {obj("Remediation", "r", map[string]any{"approval": tt.approval}, status)}})
+			if got := s.RemediationRow(s.Remediations["r"]).Blocked; got != tt.want {
+				t.Errorf("blocked = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestPaused(t *testing.T) {
+	annotated := func(v string) map[string]any {
+		p := obj("Policy", "cluster", nil, nil)
+		p["metadata"].(map[string]any)["annotations"] = map[string]any{"kur8io.nlforge.se/pause": v}
+		return p
+	}
+	tests := []struct {
+		name   string
+		policy map[string]any
+		want   bool
+	}{
+		{"spec", obj("Policy", "cluster", map[string]any{"paused": true}, nil), true},
+		{"annotation", annotated("true"), true},
+		{"annotation false", annotated("false"), false},
+		{"not paused", obj("Policy", "cluster", nil, nil), false},
+		{"other policy", obj("Policy", "other", map[string]any{"paused": true}, nil), false},
+	}
+	for _, tt := range tests {
+		if got := model.Build(mapSource{model.Policies: {tt.policy}}).Paused(); got != tt.want {
+			t.Errorf("%s: paused = %v, want %v", tt.name, got, tt.want)
+		}
+	}
+	if model.Build(mapSource{}).Paused() {
+		t.Error("no policy: paused")
+	}
+}
+
+func TestProbeOfNewSources(t *testing.T) {
+	s := model.Build(mapSource{model.Checks: {obj("Check", "c", map[string]any{
+		"source": map[string]any{"type": "NetworkPolicy", "networkPolicy": map[string]any{"flow": "DNS"}}}, nil)}})
+	if row := s.CheckRow(s.Checks["c"]); row.Source != "NetworkPolicy" || row.Probe != "DNS" {
+		t.Errorf("row = %+v", row)
 	}
 }

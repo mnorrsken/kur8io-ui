@@ -5,14 +5,29 @@
 	import { nextHelp } from '../status';
 	import type { Next } from '../types';
 
-	let { next, lead }: { next: Next; lead: string } = $props();
+	let {
+		next,
+		lead,
+		paused = false,
+		openBreakers = 0
+	}: { next: Next; lead: string; paused?: boolean; openBreakers?: number } = $props();
 	const help = $derived(nextHelp(next.next));
-	const warn = $derived(help.tone === 'warn' || next.reason === 'AutoApproved');
+	const acts = $derived(next.next === 'Run' || next.next === 'Approval');
+	const warn = $derived(help.tone === 'warn' || next.reason === 'AutoApproved' || (acts && (paused || openBreakers > 0)));
 </script>
 
 <p class="banner {warn ? 'warn' : 'info'}">
 	{lead}: {help.text}. <span class="mono">{next.reason}</span>: {next.message}.
-	{#if next.next === 'Run' || next.next === 'Approval'}
-		<span class="muted">A pause, a maintenance window, a limit or an open breaker can still hold it.</span>
+	{#if acts}
+		{#if paused}
+			<strong>But the Policy is paused now: no action starts until it is unpaused.</strong>
+		{/if}
+		{#if openBreakers}
+			<strong>Its breaker is open for {openBreakers} target{openBreakers > 1 ? 's' : ''}: there Kuratio skips it.</strong>
+		{/if}
+		<span class="muted">
+			A maintenance window, a cooldown, a limit, or a pause on the node or namespace can still hold it. Once there is a
+			remediation, it says what holds it.
+		</span>
 	{/if}
 </p>

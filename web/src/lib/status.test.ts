@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { nextHelp, nodeAgentOff, pluginActionAllowed, undiagnosedText } from './status';
+import { blockedText, nextHelp, nodeAgentOff, pluginActionAllowed, undiagnosedText } from './status';
 import type { PolicyObject } from './types';
 
 const policy = (spec: PolicyObject['spec']): PolicyObject => ({ metadata: { name: 'cluster' }, spec });
@@ -21,6 +21,14 @@ describe('nextHelp', () => {
 	it('shows a value it does not know', () => {
 		expect(nextHelp('Run').short).toBe('runs on its own');
 		expect(nextHelp('Later').short).toBe('Later');
+	});
+});
+
+describe('blockedText', () => {
+	it('speaks only when something blocks', () => {
+		expect(blockedText('held')).toContain('for now');
+		expect(blockedText('stopped')).toContain('stopped');
+		expect(blockedText(undefined)).toBe('');
 	});
 });
 

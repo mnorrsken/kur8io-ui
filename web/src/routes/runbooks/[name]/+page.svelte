@@ -65,7 +65,12 @@
 			<p class="banner bad"><span class="mono">{ready.reason}</span>: {ready.message}</p>
 		{/if}
 		{#if d.runbook}
-			<NextBanner next={d.runbook.next} lead="When this runbook matches an incident" />
+			<NextBanner
+				next={d.runbook.next}
+				lead="When this runbook matches an incident"
+				paused={d.paused}
+				openBreakers={d.runbook.openBreakers}
+			/>
 			{#if d.runbook.next.reason === 'AwaitingApproval' && d.mode === 'enforce' && spec.lastResort}
 				<p class="banner info">As a last resort while the API is down, it runs without a human.</p>
 			{/if}

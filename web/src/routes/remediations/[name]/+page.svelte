@@ -62,11 +62,11 @@
 		</div>
 
 		{#if progressing?.message}
-			<p class="banner {st.phase === 'AwaitingApproval' ? 'warn' : st.phase === 'Failed' ? 'bad' : 'info'}">
+			<p class="banner {d.blocked ? 'warn' : st.phase === 'Failed' ? 'bad' : 'info'}">
 				<span class="mono">{progressing.reason}</span>: {progressing.message}
 			</p>
 		{/if}
-		{#if st.phase === 'AwaitingApproval'}
+		{#if d.blocked === 'approval'}
 			<p class="banner info">
 				This remediation waits for a human. Approving from the UI comes in a later version; today set
 				<span class="code">spec.approval</span> with kubectl.

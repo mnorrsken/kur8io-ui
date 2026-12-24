@@ -93,7 +93,7 @@ func TestLinks(t *testing.T) {
 		t.Errorf("incident row = %+v", inc)
 	}
 	chk := s.CheckRow(s.Checks["kubelet-healthz"])
-	if chk.OpenIncidents != 1 || len(chk.Runbooks) != 1 || chk.Probe != "KubeletHealthz" || chk.Interval != "30s" {
+	if chk.OpenIncidents != 2 || len(chk.Runbooks) != 1 || chk.Probe != "KubeletHealthz" || chk.Interval != "30s" {
 		t.Errorf("check row = %+v", chk)
 	}
 	rb := s.RunbookRow(s.Runbooks["restart-etcd-member"])
@@ -108,7 +108,7 @@ func TestLinks(t *testing.T) {
 
 func TestOverview(t *testing.T) {
 	o := snapshot(t).Overview()
-	if o.Counts.Open != 3 || o.Counts.Incidents != 4 {
+	if o.Counts.Open != 5 || o.Counts.Incidents != 6 {
 		t.Errorf("counts = %+v", o.Counts)
 	}
 	if o.OpenByPhase["Undiagnosed"] != 1 || o.OpenByPhase["Resolved"] != 0 {
@@ -117,7 +117,10 @@ func TestOverview(t *testing.T) {
 	if len(o.AwaitingApproval) != 1 || o.AwaitingApproval[0].Name != "etcd-cp-2-c47-1" {
 		t.Errorf("awaiting approval = %+v", o.AwaitingApproval)
 	}
-	if len(o.Recent) != 2 || o.Recent[0].Name != "coredns-5d8f-x2-b13-1" {
+	if len(o.Held) != 1 || o.Held[0].Name != "kubelet-worker-4-d08-2" {
+		t.Errorf("held = %+v", o.Held)
+	}
+	if len(o.Recent) != 3 || o.Recent[0].Name != "etcd-cp-3-f61-1" {
 		t.Errorf("recent = %+v", o.Recent)
 	}
 	if len(o.ChecksFailing) != 1 || o.ChecksFailing[0].Name != "csi-node-ready" {

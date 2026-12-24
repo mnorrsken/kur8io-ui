@@ -1,7 +1,7 @@
 // Tones for status pills. Every pill shows its text too; the tone only adds
 // a colored dot.
 
-import type { IncidentObject, PolicyObject } from './types';
+import type { Blocked, IncidentObject, PolicyObject } from './types';
 
 export type Tone = 'bad' | 'high' | 'warn' | 'info' | 'ok' | 'none';
 
@@ -77,6 +77,30 @@ export function nextHelp(next?: string): { short: string; text: string; tone: To
 			return { short: 'runs on its own', text: 'Kuratio runs it without waiting for a human', tone: 'info' };
 	}
 	return { short: next || 'unknown', text: next || 'unknown', tone: 'none' };
+}
+
+/** Why a node is in maintenance, in words. */
+export function maintenanceReason(reason: string): string {
+	switch (reason) {
+		case 'Cordoned':
+			return 'cordoned';
+		case 'Settling':
+			return 'back from a reboot, settling';
+	}
+	return reason;
+}
+
+/** What keeps a remediation from going on, in words, or "" when nothing does. */
+export function blockedText(blocked?: Blocked): string {
+	switch (blocked) {
+		case 'approval':
+			return 'The repair waits for a human to approve it.';
+		case 'held':
+			return 'Kuratio holds the repair for now and looks again by itself.';
+		case 'stopped':
+			return 'The repair was stopped, and Kuratio makes no new one while this fault lasts.';
+	}
+	return '';
 }
 
 /** Kuratio's message when it is installed without the node agent, or "". Before v0.6.0 it does not say. */

@@ -457,7 +457,7 @@ spec:
 status:
   observedGeneration: 2
   breakers:
-  - target: Node/cp-3
+  - target: Node//cp-3
     failures: 3
     open: true
     lastFailureTime: "2025-12-30T14:00:00Z"
@@ -627,6 +627,127 @@ status:
     since: "2026-01-01T10:40:00Z"
     webhookSentTime: "2026-01-01T10:40:02Z"
     alertSentTime: "2026-01-01T11:59:00Z"
+---
+apiVersion: kur8io.nlforge.se/v1alpha1
+kind: Incident
+metadata:
+  name: kubelet-worker-4-d08
+  uid: inc-kubelet-held
+  creationTimestamp: "2026-01-01T11:30:00Z"
+spec:
+  fingerprint: d08b51c7e3f9a264
+  checkRef: kubelet-healthz
+  domain: node
+  target:
+    kind: Node
+    name: worker-4
+  nodeName: worker-4
+status:
+  phase: Diagnosed
+  faultPresent: true
+  lastCheckedTime: "2026-01-01T11:59:40Z"
+  diagnosis:
+    name: kubelet-unresponsive
+    runbookRef: restart-kubelet
+  remediationRef: kubelet-worker-4-d08-2
+  evidence:
+  - name: error
+    value: "Get \"https://127.0.0.1:10250/healthz\": context deadline exceeded"
+  firstSeenTime: "2026-01-01T11:30:00Z"
+  faultSince: "2026-01-01T11:58:00Z"
+  lastSeenTime: "2026-01-01T11:59:40Z"
+  history:
+  - time: "2026-01-01T11:58:00Z"
+    phase: Detected
+    message: kubelet-healthz saw the fault on Node worker-4
+  - time: "2026-01-01T11:59:00Z"
+    phase: Diagnosed
+    message: diagnosis kubelet-unresponsive (runbook restart-kubelet)
+---
+apiVersion: kur8io.nlforge.se/v1alpha1
+kind: Incident
+metadata:
+  name: etcd-cp-3-f61
+  uid: inc-etcd-stopped
+  creationTimestamp: "2026-01-01T09:00:00Z"
+spec:
+  fingerprint: f61d2a97c0b8e435
+  checkRef: etcd-member-health
+  domain: etcd
+  target:
+    kind: Node
+    name: cp-3
+  nodeName: cp-3
+status:
+  phase: Diagnosed
+  faultPresent: true
+  lastCheckedTime: "2026-01-01T11:59:35Z"
+  diagnosis:
+    name: etcd-member-down
+    runbookRef: restart-etcd-member
+  remediationRef: etcd-cp-3-f61-1
+  evidence:
+  - name: error
+    value: "context deadline exceeded"
+  firstSeenTime: "2026-01-01T09:00:00Z"
+  faultSince: "2026-01-01T09:00:00Z"
+  lastSeenTime: "2026-01-01T11:59:35Z"
+  history:
+  - time: "2026-01-01T09:00:00Z"
+    phase: Detected
+    message: etcd-member-health saw the fault on Node cp-3
+  - time: "2026-01-01T09:02:00Z"
+    phase: Diagnosed
+    message: diagnosis etcd-member-down (runbook restart-etcd-member)
+---
+apiVersion: kur8io.nlforge.se/v1alpha1
+kind: Remediation
+metadata:
+  name: kubelet-worker-4-d08-2
+  uid: rem-kubelet-held
+  creationTimestamp: "2026-01-01T11:59:00Z"
+spec:
+  incidentRef: kubelet-worker-4-d08
+  runbookRef: restart-kubelet
+  runbookGeneration: 1
+  risk: low
+  target:
+    kind: Node
+    name: worker-4
+  nodeName: worker-4
+status:
+  phase: Pending
+  conditions:
+  - type: Progressing
+    status: "False"
+    reason: Backoff
+    message: 2 failed remediations in a row on this target; a remediation is already running on node worker-2; one node at a time
+    lastTransitionTime: "2026-01-01T11:59:00Z"
+---
+apiVersion: kur8io.nlforge.se/v1alpha1
+kind: Remediation
+metadata:
+  name: etcd-cp-3-f61-1
+  uid: rem-etcd-stopped
+  creationTimestamp: "2026-01-01T09:02:00Z"
+spec:
+  incidentRef: etcd-cp-3-f61
+  runbookRef: restart-etcd-member
+  runbookGeneration: 2
+  risk: high
+  target:
+    kind: Node
+    name: cp-3
+  nodeName: cp-3
+status:
+  phase: Skipped
+  completionTime: "2026-01-01T09:02:01Z"
+  conditions:
+  - type: Progressing
+    status: "False"
+    reason: CircuitOpen
+    message: runbook restart-etcd-member is disabled for Node//cp-3 after 3 failed verifications
+    lastTransitionTime: "2026-01-01T09:02:01Z"
 ---
 apiVersion: kur8io.nlforge.se/v1alpha1
 kind: Remediation

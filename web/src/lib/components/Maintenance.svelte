@@ -1,13 +1,10 @@
 <script lang="ts">
 	import Time from './Time.svelte';
+	import { maintenanceReason } from '../status';
 	import type { PolicyObject } from '../types';
 
 	let { policy }: { policy: PolicyObject } = $props();
 	const nodes = $derived(policy.status?.maintenance ?? []);
-	const text: Record<string, string> = {
-		Cordoned: 'cordoned',
-		Settling: 'back from a reboot, settling'
-	};
 </script>
 
 {#if nodes.length}
@@ -17,7 +14,7 @@
 			{#each nodes as n (n.node)}
 				<tr>
 					<td class="mono">{n.node}</td>
-					<td>{text[n.reason] ?? n.reason}</td>
+					<td>{maintenanceReason(n.reason)}</td>
 					<td><Time iso={n.untilTime} empty="until uncordoned" /></td>
 				</tr>
 			{/each}

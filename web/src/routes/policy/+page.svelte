@@ -40,7 +40,7 @@
 {:else}
 	<Loading {f}>
 		{#if d && o}
-			{#if spec.paused}
+			{#if d.paused}
 				<p class="banner warn">Paused: Kuratio runs no action anywhere until the Policy is unpaused.</p>
 			{/if}
 

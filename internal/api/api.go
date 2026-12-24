@@ -130,6 +130,11 @@ type Detail struct {
 	// Mode in force for the object's domain, and where it comes from.
 	Mode       string `json:"mode,omitempty"`
 	ModeSource string `json:"modeSource,omitempty"`
+	// Paused is true when the Policy stops every action in the cluster.
+	Paused bool `json:"paused"`
+	// Maintenance is the entry of the incident's node, if it is in
+	// maintenance.
+	Maintenance *kv1.NodeMaintenance `json:"maintenance,omitempty"`
 
 	Check        *model.CheckRow        `json:"check,omitempty"`
 	Runbook      *model.RunbookRow      `json:"runbook,omitempty"`
@@ -141,7 +146,7 @@ type Detail struct {
 }
 
 func (s *Server) detail(r *http.Request, raw map[string]any, uid, domain string) Detail {
-	d := Detail{Object: raw, Events: []model.Event{}}
+	d := Detail{Object: raw, Events: []model.Event{}, Paused: s.idx.Snapshot().Paused()}
 	if b, err := yaml.Marshal(raw); err == nil {
 		d.YAML = string(b)
 	}
@@ -171,6 +176,7 @@ func (s *Server) incident(w http.ResponseWriter, r *http.Request) {
 	}
 	inc := &o.Typed
 	d := s.detail(r, o.Raw, string(inc.UID), string(inc.Spec.Domain))
+	d.Maintenance = snap.Maintenance(inc.Spec.NodeName)
 	if c, ok := snap.Checks[inc.Spec.CheckRef]; ok {
 		row := snap.CheckRow(c)
 		d.Check = &row
@@ -209,7 +215,7 @@ func (s *Server) remediation(w http.ResponseWriter, r *http.Request) {
 	case hasIncident:
 		domain = string(inc.Typed.Spec.Domain)
 	}
-	out := RemediationDetail{Detail: s.detail(r, o.Raw, string(rem.UID), domain)}
+	out := RemediationDetail{Detail: s.detail(r, o.Raw, string(rem.UID), domain), Blocked: snap.RemediationRow(o).Blocked}
 	if hasRunbook {
 		row := snap.RunbookRow(rb)
 		out.Runbook = &row
@@ -230,7 +236,8 @@ type RemediationDetail struct {
 	RunbookObject map[string]any `json:"runbookObject,omitempty"`
 	// RunbookChanged is true when the runbook's generation is no longer the
 	// one the remediation pinned; Kuratio then skips it.
-	RunbookChanged bool `json:"runbookChanged"`
+	RunbookChanged bool          `json:"runbookChanged"`
+	Blocked        model.Blocked `json:"blocked,omitempty"`
 }
 
 func (s *Server) check(w http.ResponseWriter, r *http.Request) {

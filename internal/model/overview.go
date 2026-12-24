@@ -32,10 +32,13 @@ type Overview struct {
 	OpenByPhase      map[string]int   `json:"openByPhase"`
 	Domains          []DomainRow      `json:"domains"`
 	AwaitingApproval []RemediationRow `json:"awaitingApproval"`
-	OpenIncidents    []IncidentRow    `json:"openIncidents"`
-	Recent           []RemediationRow `json:"recentRemediations"`
-	ChecksFailing    []CheckRow       `json:"checksFailing"`
-	RunbooksFailing  []RunbookRow     `json:"runbooksFailing"`
+	// Held are the remediations that Kuratio's safety gate holds for now.
+	Held            []RemediationRow `json:"held"`
+	Paused          bool             `json:"paused"`
+	OpenIncidents   []IncidentRow    `json:"openIncidents"`
+	Recent          []RemediationRow `json:"recentRemediations"`
+	ChecksFailing   []CheckRow       `json:"checksFailing"`
+	RunbooksFailing []RunbookRow     `json:"runbooksFailing"`
 	// Policy is the raw cluster Policy, or nil: its status (domains,
 	// maintenance, plugins) is shown as the controller wrote it.
 	Policy map[string]any `json:"policy"`
@@ -48,6 +51,7 @@ const MaxRecent = 10
 func (s *Snapshot) Overview() *Overview {
 	o := &Overview{
 		OpenByPhase: map[string]int{}, Domains: []DomainRow{}, AwaitingApproval: []RemediationRow{},
+		Held: []RemediationRow{}, Paused: s.Paused(),
 		OpenIncidents: []IncidentRow{}, Recent: []RemediationRow{}, ChecksFailing: []CheckRow{}, RunbooksFailing: []RunbookRow{},
 	}
 	o.Counts.Checks, o.Counts.Runbooks = len(s.Checks), len(s.Runbooks)
@@ -106,9 +110,13 @@ func (s *Snapshot) Overview() *Overview {
 	}
 	for _, r := range s.Remediations {
 		row := s.RemediationRow(r)
-		switch r.Typed.Status.Phase {
-		case kv1.RemediationAwaitingApproval:
+		switch row.Blocked {
+		case BlockedApproval:
 			o.AwaitingApproval = append(o.AwaitingApproval, row)
+		case BlockedHeld:
+			o.Held = append(o.Held, row)
+		}
+		switch r.Typed.Status.Phase {
 		case kv1.RemediationSucceeded, kv1.RemediationFailed, kv1.RemediationRejected, kv1.RemediationSkipped:
 			o.Recent = append(o.Recent, row)
 		}
@@ -117,6 +125,7 @@ func (s *Snapshot) Overview() *Overview {
 		return cmp.Or(b.Created.Compare(a.Created), cmp.Compare(a.Name, b.Name))
 	}
 	slices.SortFunc(o.AwaitingApproval, newest)
+	slices.SortFunc(o.Held, newest)
 	slices.SortFunc(o.Recent, func(a, b RemediationRow) int {
 		ta, tb := a.Created, b.Created
 		if a.Completed != nil {

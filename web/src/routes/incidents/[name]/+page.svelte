@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
+	import BlockedBanner from '#lib/components/BlockedBanner.svelte';
 	import Conditions from '#lib/components/Conditions.svelte';
 	import Events from '#lib/components/Events.svelte';
 	import Loading from '#lib/components/Loading.svelte';
@@ -15,7 +16,7 @@
 	import { Fetcher } from '#lib/fetcher.svelte.ts';
 	import { datetime, href, targetText } from '#lib/format.ts';
 	import { live } from '#lib/live.svelte.ts';
-	import { tone, undiagnosedText } from '#lib/status.ts';
+	import { maintenanceReason, tone, undiagnosedText } from '#lib/status.ts';
 	import type { Detail, IncidentObject } from '#lib/types.ts';
 
 	const name = $derived(page.params.name ?? '');
@@ -28,6 +29,7 @@
 	const d = $derived(f.data);
 	const o = $derived(d?.object);
 	const st = $derived(o?.status ?? {});
+	const current = $derived(d?.remediations?.find((r) => r.name === st.remediationRef));
 	const others = $derived((d?.runbooks ?? []).filter((r) => r.name !== d?.runbook?.name));
 
 	function prettyJSON(s?: string): string {
@@ -60,7 +62,9 @@
 				Needs a human. <span class="mono">{st.undiagnosedReason}</span>: {undiagnosedText(st)}
 			</p>
 		{:else if st.phase === 'Diagnosed' && !st.remediationRef && d.runbook}
-			<NextBanner next={d.runbook.next} lead="What happens next" />
+			<NextBanner next={d.runbook.next} lead="What happens next" paused={d.paused} />
+		{:else if current && st.phase !== 'Resolved'}
+			<BlockedBanner row={current} />
 		{/if}
 
 		<div class="grid2">
@@ -69,7 +73,16 @@
 					<dt>Target</dt>
 					<dd>{targetText(o.spec?.target)}</dd>
 					{#if o.spec?.nodeName}<dt>Node</dt>
-						<dd class="mono">{o.spec.nodeName}</dd>{/if}
+						<dd>
+							<span class="mono">{o.spec.nodeName}</span>
+							{#if d.maintenance}
+								<span class="muted" title="Kuratio opens no new incident on a node in maintenance">
+									in maintenance ({maintenanceReason(d.maintenance.reason)}{#if d.maintenance.untilTime}, until <Time
+											iso={d.maintenance.untilTime}
+										/>{/if})
+								</span>
+							{/if}
+						</dd>{/if}
 					<dt>Check</dt>
 					<dd><a class="link mono" href={href('checks', o.spec?.checkRef ?? '')}>{o.spec?.checkRef}</a></dd>
 					<dt>First seen</dt>

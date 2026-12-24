@@ -90,9 +90,12 @@ type RemediationRow struct {
 	Steps       int        `json:"steps"`
 	StepsDone   int        `json:"stepsDone"`
 	Progressing *Cond      `json:"progressing,omitempty"`
-	Created     time.Time  `json:"created"`
-	Started     *time.Time `json:"started,omitempty"`
-	Completed   *time.Time `json:"completed,omitempty"`
+	// Blocked says what keeps it from going on; Progressing says why, in
+	// Kuratio's words.
+	Blocked   Blocked    `json:"blocked,omitempty"`
+	Created   time.Time  `json:"created"`
+	Started   *time.Time `json:"started,omitempty"`
+	Completed *time.Time `json:"completed,omitempty"`
 }
 
 // RemediationRow builds the row of a remediation.
@@ -103,6 +106,7 @@ func (s *Snapshot) RemediationRow(o *Object[kv1.Remediation]) RemediationRow {
 		Target: rem.Spec.Target, Node: rem.Spec.NodeName, DryRun: rem.Spec.DryRun, Approval: string(rem.Spec.Approval),
 		Phase: string(rem.Status.Phase), Steps: len(rem.Status.Steps), Progressing: cond(rem.Status.Conditions, kv1.ConditionProgressing),
 		Created: rem.CreationTimestamp.Time, Started: ptime(rem.Status.StartTime), Completed: ptime(rem.Status.CompletionTime),
+		Blocked: blocked(rem),
 	}
 	if rb, ok := s.Runbooks[r.Runbook]; ok {
 		r.Domain = string(rb.Typed.Spec.Domain)
@@ -152,6 +156,8 @@ func probe(src kv1.CheckSource) string {
 		return src.Endpoints.Namespace + "/" + src.Endpoints.Name
 	case src.Plugin != nil:
 		return string(src.Plugin.Plugin) + "." + string(src.Plugin.Probe)
+	case src.NetworkPolicy != nil:
+		return string(src.NetworkPolicy.Flow)
 	case src.Admission != nil:
 		out := ""
 		for i, k := range src.Admission.Kinds {

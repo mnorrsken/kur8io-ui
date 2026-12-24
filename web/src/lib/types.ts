@@ -49,10 +49,17 @@ export interface RemediationRow {
 	steps: number;
 	stepsDone: number;
 	progressing?: Cond;
+	blocked?: Blocked;
 	created: string;
 	started?: string;
 	completed?: string;
 }
+
+/**
+ * What keeps a remediation from going on: it waits for a human, Kuratio holds it for now, or it was skipped or
+ * rejected. Its progressing condition says why.
+ */
+export type Blocked = 'approval' | 'held' | 'stopped';
 
 export interface CheckRow {
 	name: string;
@@ -136,6 +143,8 @@ export interface Overview {
 	openByPhase: Record<string, number>;
 	domains: DomainRow[];
 	awaitingApproval: RemediationRow[];
+	held: RemediationRow[];
+	paused: boolean;
 	openIncidents: IncidentRow[];
 	recentRemediations: RemediationRow[];
 	checksFailing: CheckRow[];
@@ -143,6 +152,12 @@ export interface Overview {
 	policy: PolicyObject | null;
 	synced: boolean;
 	installed: boolean;
+}
+
+export interface NodeMaintenance {
+	node: string;
+	reason: string;
+	untilTime?: string;
 }
 
 export interface KEvent {
@@ -162,6 +177,10 @@ export interface Detail<O = KObject> {
 	eventsError?: string;
 	mode?: string;
 	modeSource?: string;
+	/** The Policy stops every action in the cluster. */
+	paused: boolean;
+	/** Set when the incident's node is in maintenance. */
+	maintenance?: NodeMaintenance;
 	check?: CheckRow;
 	runbook?: RunbookRow;
 	incident?: IncidentRow;
@@ -174,6 +193,7 @@ export interface Detail<O = KObject> {
 export interface RemediationDetail extends Detail<RemediationObject> {
 	runbookObject?: RunbookObject;
 	runbookChanged: boolean;
+	blocked?: Blocked;
 }
 
 // Kind-specific raw shapes.
@@ -332,6 +352,6 @@ export type PolicyObject = KObject<
 	{
 		domains?: DomainStatus[];
 		plugins?: PluginStatus[];
-		maintenance?: { node: string; reason: string; untilTime?: string }[];
+		maintenance?: NodeMaintenance[];
 	}
 >;

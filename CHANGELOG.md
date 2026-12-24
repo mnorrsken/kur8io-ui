@@ -5,6 +5,31 @@ All notable changes to this project are documented here. Headings use
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-24
+
+### Added
+
+- An incident says what keeps its repair from going on, in Kuratio's own words:
+  it waits for a human, Kuratio holds it for now (pause, maintenance window,
+  cooldown, limit, ...), or it was stopped (open breaker, exclusion, ...). It
+  also says when its node is in maintenance.
+- The overview lists the remediations that Kuratio holds for now.
+- A runbook page says when the Policy is paused and when the runbook's breaker is
+  open for a target.
+
+### Changed
+
+- Kuratio's own rules are now those of v0.10.2: its action `FlushStaleConntrack`
+  runs on the node agent. The check list shows what a `NetworkPolicy` check looks
+  at.
+
+### Fixed
+
+- A Policy that is paused with the annotation `kur8io.nlforge.se/pause` was not
+  shown as paused.
+- An approved remediation that Kuratio still holds was shown as waiting for
+  approval.
+
 ## [0.3.1] - 2026-12-23
 
 ### Added
