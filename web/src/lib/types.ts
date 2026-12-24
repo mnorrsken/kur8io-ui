@@ -355,3 +355,62 @@ export type PolicyObject = KObject<
 		maintenance?: NodeMaintenance[];
 	}
 >;
+
+/** A field that a rule sets. */
+export interface CatalogParam {
+	name: string;
+	type: string;
+	description: string;
+	required?: boolean;
+	default?: string;
+}
+
+/** A value that an expression can read. */
+export interface CatalogField {
+	name: string;
+	type: string;
+	description: string;
+}
+
+export type CatalogKind = 'Source' | 'Probe' | 'Action';
+
+/** Whether the cluster can use a plugin's probe or action. */
+export type Available = 'yes' | 'noPlugin' | 'notOffered' | 'notAllowed';
+
+/** A source, probe or action that a Check or Runbook can use. */
+export interface CatalogEntry {
+	kind: CatalogKind;
+	/** "core", or the name of the plugin. */
+	from: string;
+	name: string;
+	description?: string;
+	/** False for one that Kuratio's catalog does not have: only the cluster says something about it. */
+	known: boolean;
+	runsIn: string[];
+	target?: string;
+	ok?: string;
+	risk?: string;
+	offline?: boolean;
+	paramsIn?: string;
+	params: CatalogParam[];
+	results: CatalogField[];
+	notes: string[];
+	example?: string;
+	available?: Available;
+	checks: string[];
+	runbooks: string[];
+}
+
+export interface CatalogExpression {
+	where: string;
+	/** The Check sources it is about; none for a Runbook. */
+	sources?: string[];
+	variables: CatalogField[];
+}
+
+export interface Catalog {
+	/** The Kuratio version that the texts describe. */
+	version: string;
+	entries: CatalogEntry[];
+	expressions: CatalogExpression[];
+}

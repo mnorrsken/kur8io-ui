@@ -80,6 +80,7 @@ func TestStatusCodes(t *testing.T) {
 		{"/api/v1/runbooks/nope", 404},
 		{"/api/v1/policies/cluster", 200},
 		{"/api/v1/policies/nope", 404},
+		{"/api/v1/catalog", 200},
 		{"/api/v1/nothing", 404},
 	}
 	for _, tt := range tests {

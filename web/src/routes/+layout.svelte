@@ -21,7 +21,8 @@
 	const ruleNav = [
 		{ href: '/checks', label: 'Checks' },
 		{ href: '/runbooks', label: 'Runbooks' },
-		{ href: '/policy', label: 'Policy' }
+		{ href: '/policy', label: 'Policy' },
+		{ href: '/catalog', label: 'Catalog' }
 	];
 
 	function isActive(href: string, exact = false) {

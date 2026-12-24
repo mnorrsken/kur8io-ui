@@ -21,10 +21,13 @@ infrastructure.
 - **Checks and runbooks:** source, `faultWhen`, evidence rules, steps and
   preconditions, circuit breakers, and the objects they link to. For each
   runbook, what Kuratio does when it matches (records only, waits for approval,
-  runs on its own, ...) and why, by Kuratio's own rules (v0.10.2).
+  runs on its own, ...) and why, by Kuratio's own rules (v0.12.0).
 - **Policy:** the mode asked for and the mode in force per domain, the soak
   period, auto-approved runbooks, maintenance, rate limits, windows,
   exclusions, plugins.
+- **Catalog:** every source, probe and action that checks and runbooks can use, of
+  Kuratio itself and of the plugins, with parameters, results and an example, and which
+  rules use it.
 - Kubernetes Events and the YAML of every object. Pages update live.
 
 ## How it works

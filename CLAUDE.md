@@ -17,7 +17,8 @@ decisions). Kuratio's own design is wiki `Kuratio`.
 - Objects go to the browser raw (managedFields and last-applied dropped).
   Kuratio's Go types (`github.com/mnorrsken/kur8io/api/v1alpha1`, pinned to
   a tag) are used only to link objects and to call `pkg/decision`, Kuratio's
-  own rules for modes and what happens next: never copy those rules here. A
+  own rules for modes and what happens next: never copy those rules here.
+  What rules can be built from comes from its `pkg/catalog`, not from a list here. A
   field the UI has no view for falls back to the generic `Value` component,
   never to a blank.
 

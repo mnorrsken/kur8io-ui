@@ -58,6 +58,7 @@ func (s *Server) Register(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/v1/runbooks", s.runbooks)
 	mux.HandleFunc("GET /api/v1/runbooks/{name}", s.runbook)
 	mux.HandleFunc("GET /api/v1/policies/{name}", s.policy)
+	mux.HandleFunc("GET /api/v1/catalog", s.catalog)
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, _ *http.Request) {
 		writeError(w, http.StatusNotFound, "not found")
 	})
@@ -302,6 +303,10 @@ func (s *Server) policy(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, s.detail(r, o.Raw, string(o.Typed.UID), ""))
+}
+
+func (s *Server) catalog(w http.ResponseWriter, _ *http.Request) {
+	writeJSON(w, s.idx.Snapshot().Catalog())
 }
 
 func writeJSON(w http.ResponseWriter, v any) {

@@ -5,6 +5,20 @@ All notable changes to this project are documented here. Headings use
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-24
+
+### Added
+
+- A catalog of what checks and runbooks can be built from: every source, probe and
+  action of Kuratio itself and of its plugins, with parameters, results, limits and an
+  example. It shows which rules of the cluster use each of them, and whether a plugin
+  runs and the Policy allows its action. Probes and actions of other plugins are
+  listed too, without a description.
+
+### Changed
+
+- Kuratio's own rules and the catalog are those of v0.12.0.
+
 ## [0.4.0] - 2026-12-24
 
 ### Added
