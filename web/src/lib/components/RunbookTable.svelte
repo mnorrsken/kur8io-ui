@@ -13,9 +13,9 @@
 		<table class="table">
 			<thead>
 				<tr>
-					<th>Runbook</th><th>Domain</th><th>Mode</th><th>Diagnosis</th><th>Checks</th><th>Risk</th><th>What happens</th><th>Actions</th><th
-						>Cooldown</th
-					><th class="r">Open breakers</th>
+					<th>Runbook</th><th class="col-md">Domain</th><th class="col-md">Mode</th><th class="col-lg">Diagnosis</th><th>Checks</th><th>Risk</th><th>What happens</th><th>Actions</th><th
+						class="col-xl">Cooldown</th
+					><th class="r" title="Open circuit breakers">Breakers</th>
 				</tr>
 			</thead>
 			<tbody>
@@ -27,11 +27,11 @@
 								<Pill tone="bad" text="not ready" title={r.ready.message} />
 							{/if}
 						</td>
-						<td>{r.domain}</td>
-						<td><Mode mode={r.mode} /></td>
-						<td class="mono">{r.diagnosis}</td>
+						<td class="col-md">{r.domain}</td>
+						<td class="col-md"><Mode mode={r.mode} /></td>
+						<td class="mono col-lg">{r.diagnosis}</td>
 						<td>
-							{#each r.checks as c, i (c)}{#if i > 0}, {/if}<a class="link mono" href={href('checks', c)}>{c}</a>{/each}
+							{#each r.checks as c, i (c)}{#if i > 0}{', '}{/if}<a class="link mono" href={href('checks', c)}>{c}</a>{/each}
 						</td>
 						<td>
 							<Pill tone={tone('risk', r.risk)} text={r.risk} />
@@ -40,7 +40,7 @@
 						</td>
 						<td><Pill tone={nextHelp(r.next.next).tone} text={nextHelp(r.next.next).short} title={r.next.message} /></td>
 						<td class="mono">{r.actions.join(' → ')}</td>
-						<td class="num">{duration(r.cooldown) || '—'}</td>
+						<td class="num col-xl">{duration(r.cooldown) || '—'}</td>
 						<td class="r num">{#if r.openBreakers}<Pill tone="bad" text={String(r.openBreakers)} />{/if}</td>
 					</tr>
 				{/each}

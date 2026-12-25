@@ -152,12 +152,12 @@ a.link:hover {
 	font-weight: 500;
 	font-size: 12px;
 	color: var(--muted);
-	padding: 8px 12px;
+	padding: 8px 10px;
 	border-bottom: 1px solid var(--hairline);
 	white-space: nowrap;
 }
 .table td {
-	padding: 9px 12px;
+	padding: 9px 10px;
 	border-bottom: 1px solid var(--hairline);
 	vertical-align: middle;
 }
@@ -169,6 +169,30 @@ a.link:hover {
 }
 .table .r {
 	text-align: right;
+}
+.table time {
+	white-space: nowrap;
+}
+/* Long names wrap, so that one of them cannot push the last columns out. */
+.table .target {
+	max-width: 300px;
+	overflow-wrap: break-word;
+}
+/* Columns that go first when the table has less room. The detail page has them. */
+@container (max-width: 1190px) {
+	.table .col-xl {
+		display: none;
+	}
+}
+@container (max-width: 1090px) {
+	.table .col-lg {
+		display: none;
+	}
+}
+@container (max-width: 920px) {
+	.table .col-md {
+		display: none;
+	}
 }
 .mono {
 	font-family: var(--font-mono);
@@ -322,7 +346,9 @@ pre.block {
 .card.pad {
 	padding: 16px 18px;
 }
+/* The width that the .col-* rules look at. */
 .scroll-x {
+	container-type: inline-size;
 	overflow-x: auto;
 }
 /* Detail pages: blocks stacked in main. */

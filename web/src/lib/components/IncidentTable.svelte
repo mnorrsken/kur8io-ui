@@ -13,7 +13,7 @@
 		<table class="table">
 			<thead>
 				<tr>
-					<th>Incident</th><th>Severity</th><th>Phase</th><th>Fault</th><th>Domain</th><th>Target</th><th>Node</th><th>Runbook</th><th
+					<th>Incident</th><th>Severity</th><th>Phase</th><th class="col-lg">Fault</th><th class="col-md">Domain</th><th>Target</th><th class="col-lg">Node</th><th class="col-md">Runbook</th><th
 						>Remediation</th
 					><th>First seen</th>
 				</tr>
@@ -27,11 +27,11 @@
 							<Pill tone={tone('incident', r.phase)} text={r.phase || 'New'} />
 							{#if r.undiagnosedReason}<span class="muted"> {r.undiagnosedReason}</span>{/if}
 						</td>
-						<td>{r.faultPresent ? 'present' : 'gone'}</td>
-						<td>{r.domain}</td>
-						<td class="trunc" title={targetText(r.target)}>{targetText(r.target)}</td>
-						<td class="mono">{r.node ?? ''}</td>
-						<td>{#if r.runbook}<a class="link mono" href={href('runbooks', r.runbook)}>{r.runbook}</a>{/if}</td>
+						<td class="col-lg">{r.faultPresent ? 'present' : 'gone'}</td>
+						<td class="col-md">{r.domain}</td>
+						<td class="target">{targetText(r.target)}</td>
+						<td class="mono col-lg">{r.node ?? ''}</td>
+						<td class="col-md">{#if r.runbook}<a class="link mono" href={href('runbooks', r.runbook)}>{r.runbook}</a>{/if}</td>
 						<td>
 							{#if r.remediation}
 								<a class="link" href={href('remediations', r.remediation)}>

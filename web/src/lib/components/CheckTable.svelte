@@ -14,9 +14,9 @@
 		<table class="table">
 			<thead>
 				<tr>
-					<th>Check</th><th>Severity</th><th>Domain</th><th>Mode</th><th>Source</th><th>Every</th><th>Last result</th><th>Last run</th><th
+					<th>Check</th><th>Severity</th><th class="col-md">Domain</th><th>Mode</th><th>Source</th><th class="col-md">Every</th><th>Last result</th><th>Last run</th><th
 						class="r">Open</th
-					><th class="r">Runbooks</th>
+					><th class="r col-lg">Runbooks</th>
 				</tr>
 			</thead>
 			<tbody>
@@ -29,16 +29,16 @@
 							{/if}
 						</td>
 						<td>{#if r.severity}<Pill tone={tone('severity', r.severity)} text={r.severity} />{/if}</td>
-						<td>{r.domain}</td>
+						<td class="col-md">{r.domain}</td>
 						<td><Mode mode={r.mode} /></td>
-						<td>{r.source}{#if r.probe}<span class="muted"> · {r.probe}</span>{/if}</td>
-						<td class="num">
-							{duration(r.interval) || '—'}{#if r.for}<span class="muted"> for {duration(r.for)}</span>{/if}
+						<td>{r.source}{#if r.probe}{' '}<span class="muted">· {r.probe}</span>{/if}</td>
+						<td class="num col-md">
+							{duration(r.interval) || '—'}{#if r.for}{' '}<span class="muted">for {duration(r.for)}</span>{/if}
 						</td>
 						<td>{#if r.lastResult}<Pill tone={tone('result', r.lastResult)} text={r.lastResult} />{/if}</td>
 						<td><Time iso={r.lastRun} /></td>
 						<td class="r num">{r.openIncidents || ''}</td>
-						<td class="r num">{r.runbooks.length || ''}</td>
+						<td class="r num col-lg">{r.runbooks.length || ''}</td>
 					</tr>
 				{/each}
 			</tbody>

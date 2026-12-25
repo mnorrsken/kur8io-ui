@@ -144,45 +144,45 @@
 						<dd class="mono">{spec.notification?.alertmanagerURL || 'none'}</dd>
 					</dl>
 				</Section>
-				<Section title="Plugins" count={st.plugins?.length ?? 0}>
-					{#if st.plugins?.length}
-						<div class="scroll-x">
-							<table class="table">
-								<thead><tr><th>Plugin</th><th>Scope</th><th>Node</th><th>Version</th><th>Probes</th><th>Actions</th></tr></thead>
-								<tbody>
-									{#each st.plugins as p (p.name + '/' + p.node)}
-										<tr>
-											<td class="mono">
-												{p.name}
-												{#if p.error}<Pill tone="bad" text="error" title={p.error} />{/if}
-											</td>
-											<td>{p.scope ?? 'Node'}</td>
-											<td class="mono">{p.node}</td>
-											<td>{p.version ?? ''}</td>
-											<td class="mono">{p.probes?.join(', ') ?? ''}</td>
-											<td>
-												{#each p.actions ?? [] as a (a.name)}
-													<span class="act"
-														><span class="mono">{a.name}</span>
-														<Pill tone={tone('risk', a.risk)} text={a.risk} />
-														{#if !pluginActionAllowed(o, p.name, a.name)}<Pill
-																tone="none"
-																text="not allowed"
-																title="the Policy's spec.plugins does not list this action, so no runbook may run it"
-															/>{/if}</span
-													>
-												{/each}
-											</td>
-										</tr>
-									{/each}
-								</tbody>
-							</table>
-						</div>
-					{:else}
-						<p class="muted prose-sm">No plugin has registered.</p>
-					{/if}
-				</Section>
 			</div>
+			<Section title="Plugins" count={st.plugins?.length ?? 0}>
+				{#if st.plugins?.length}
+					<div class="scroll-x">
+						<table class="table">
+							<thead><tr><th>Plugin</th><th>Scope</th><th>Node</th><th>Version</th><th>Probes</th><th>Actions</th></tr></thead>
+							<tbody>
+								{#each st.plugins as p (p.name + '/' + p.node)}
+									<tr>
+										<td class="mono">
+											{p.name}
+											{#if p.error}<Pill tone="bad" text="error" title={p.error} />{/if}
+										</td>
+										<td>{p.scope ?? 'Node'}</td>
+										<td class="mono">{p.node}</td>
+										<td>{p.version ?? ''}</td>
+										<td class="mono">{p.probes?.join(', ') ?? ''}</td>
+										<td>
+											{#each p.actions ?? [] as a (a.name)}
+												<span class="act"
+													><span class="mono">{a.name}</span>
+													<Pill tone={tone('risk', a.risk)} text={a.risk} />
+													{#if !pluginActionAllowed(o, p.name, a.name)}<Pill
+															tone="none"
+															text="not allowed"
+															title="the Policy's spec.plugins does not list this action, so no runbook may run it"
+														/>{/if}</span
+												>
+											{/each}
+										</td>
+									</tr>
+								{/each}
+							</tbody>
+						</table>
+					</div>
+				{:else}
+					<p class="muted prose-sm">No plugin has registered.</p>
+				{/if}
+			</Section>
 
 			<Section title="Conditions"><Conditions conditions={st.conditions} /></Section>
 			<Section title="Events" count={d.events.length}><Events events={d.events} error={d.eventsError} /></Section>

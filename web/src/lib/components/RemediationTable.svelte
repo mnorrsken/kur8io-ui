@@ -28,7 +28,7 @@
 						</td>
 						<td><Pill tone={tone('risk', r.risk)} text={r.risk} /></td>
 						<td><a class="link mono" href={href('runbooks', r.runbook)}>{r.runbook}</a></td>
-						<td class="trunc" title={targetText(r.target)}>
+						<td class="target">
 							{targetText(r.target)}{#if r.node && r.node !== r.target.name}<span class="muted"> on {r.node}</span>{/if}
 						</td>
 						<td class="num">{r.stepsDone}/{r.steps}</td>

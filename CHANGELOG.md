@@ -5,6 +5,15 @@ All notable changes to this project are documented here. Headings use
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-25
+
+### Fixed
+
+- Tables fit the page again: a long target wraps and no longer pushes the last columns
+  out. In a narrow window the less important columns are hidden; the detail pages have
+  them. The plugins on the Policy page use the full width.
+- Missing spaces in the lists of checks and runbooks, such as "30sfor 1m".
+
 ## [0.7.0] - 2026-12-25
 
 ### Added
