@@ -21,6 +21,7 @@ export interface IncidentRow {
 	target: Target;
 	node?: string;
 	phase: string;
+	severity?: string;
 	undiagnosedReason?: string;
 	faultPresent: boolean;
 	diagnosis?: string;
@@ -64,6 +65,7 @@ export type Blocked = 'approval' | 'held' | 'stopped';
 export interface CheckRow {
 	name: string;
 	domain: string;
+	severity?: string;
 	source: string;
 	probe?: string;
 	interval?: string;
@@ -139,7 +141,7 @@ export interface KObject<S = Record<string, unknown>, T = Record<string, unknown
 }
 
 export interface Overview {
-	counts: { checks: number; runbooks: number; incidents: number; open: number; remediations: number };
+	counts: { checks: number; runbooks: number; incidents: number; open: number; critical: number; remediations: number };
 	openByPhase: Record<string, number>;
 	domains: DomainRow[];
 	awaitingApproval: RemediationRow[];
@@ -244,6 +246,7 @@ export type RunbookObject = KObject<
 export type CheckObject = KObject<
 	{
 		domain?: string;
+		severity?: string;
 		source?: { type?: string; [k: string]: unknown };
 		interval?: string;
 		for?: string;
@@ -272,6 +275,7 @@ export type IncidentObject = KObject<
 	{ fingerprint?: string; checkRef?: string; domain?: string; target?: Target; nodeName?: string },
 	{
 		phase?: string;
+		severity?: string;
 		undiagnosedReason?: string;
 		faultPresent?: boolean;
 		lastCheckedTime?: string;

@@ -14,7 +14,7 @@
 		<table class="table">
 			<thead>
 				<tr>
-					<th>Check</th><th>Domain</th><th>Mode</th><th>Source</th><th>Every</th><th>Last result</th><th>Last run</th><th
+					<th>Check</th><th>Severity</th><th>Domain</th><th>Mode</th><th>Source</th><th>Every</th><th>Last result</th><th>Last run</th><th
 						class="r">Open</th
 					><th class="r">Runbooks</th>
 				</tr>
@@ -28,6 +28,7 @@
 								<Pill tone="bad" text="not ready" title={r.ready.message} />
 							{/if}
 						</td>
+						<td>{#if r.severity}<Pill tone={tone('severity', r.severity)} text={r.severity} />{/if}</td>
 						<td>{r.domain}</td>
 						<td><Mode mode={r.mode} /></td>
 						<td>{r.source}{#if r.probe}<span class="muted"> · {r.probe}</span>{/if}</td>

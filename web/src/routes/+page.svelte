@@ -52,10 +52,10 @@
 		{/if}
 
 		<div class="tiles">
-			<a class="card tile" href="/incidents{qs({ state: 'open' })}">
+			<a class="card tile" class:alert={o.counts.critical} href="/incidents{qs({ state: 'open' })}">
 				<span class="muted">Open incidents</span>
 				<strong class="num">{o.counts.open}</strong>
-				<span class="muted small">of {o.counts.incidents}</span>
+				<span class="muted small">of {o.counts.incidents}{o.counts.critical ? `, ${o.counts.critical} critical` : ''}</span>
 			</a>
 			<a class="card tile" class:alert={o.awaitingApproval.length} href="/remediations{qs({ phase: 'AwaitingApproval' })}">
 				<span class="muted">Waiting for approval</span>

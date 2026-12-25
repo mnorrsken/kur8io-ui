@@ -7,7 +7,7 @@ toolchain go1.27.5
 require (
 	github.com/coreos/go-oidc/v3 v3.22.0
 	github.com/go-jose/go-jose/v4 v4.1.9
-	github.com/mnorrsken/kur8io v0.15.0
+	github.com/mnorrsken/kur8io v0.16.0
 	golang.org/x/oauth2 v0.38.0
 	k8s.io/api v0.38.0
 	k8s.io/apimachinery v0.38.0

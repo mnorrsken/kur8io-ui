@@ -51,6 +51,7 @@
 	{#if d && o}
 		<div class="head">
 			<Pill tone={tone('incident', st.phase)} text={st.phase || 'New'} />
+			{#if st.severity}<Pill tone={tone('severity', st.severity)} text={st.severity} />{/if}
 			<span class="pill">fault {st.faultPresent ? 'present' : 'gone'}</span>
 			<span class="muted">domain</span>
 			{o.spec?.domain}

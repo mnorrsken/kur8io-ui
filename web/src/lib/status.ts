@@ -26,6 +26,7 @@ const tones: Record<string, Record<string, Tone>> = {
 	},
 	step: { Pending: 'none', Running: 'info', Succeeded: 'ok', Failed: 'bad', Skipped: 'none' },
 	risk: { low: 'info', high: 'high' },
+	severity: { critical: 'bad', warning: 'warn', info: 'info' },
 	mode: { observe: 'none', suggest: 'warn', enforce: 'ok' },
 	result: { Pass: 'ok', Fault: 'warn', Error: 'bad' },
 	condition: { True: 'ok', False: 'bad', Unknown: 'none' },

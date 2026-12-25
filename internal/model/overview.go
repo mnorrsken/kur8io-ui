@@ -27,6 +27,7 @@ type Overview struct {
 		Runbooks     int `json:"runbooks"`
 		Incidents    int `json:"incidents"`
 		Open         int `json:"open"`
+		Critical     int `json:"critical"` // of the open ones
 		Remediations int `json:"remediations"`
 	} `json:"counts"`
 	OpenByPhase      map[string]int   `json:"openByPhase"`
@@ -106,8 +107,12 @@ func (s *Snapshot) Overview() *Overview {
 				d.Undiagnosed++
 			}
 		}
+		if inc.Typed.Status.Severity == kv1.SeverityCritical {
+			o.Counts.Critical++
+		}
 		o.OpenIncidents = append(o.OpenIncidents, s.IncidentRow(inc))
 	}
+	slices.SortFunc(o.OpenIncidents, CompareUrgent)
 	for _, r := range s.Remediations {
 		row := s.RemediationRow(r)
 		switch row.Blocked {

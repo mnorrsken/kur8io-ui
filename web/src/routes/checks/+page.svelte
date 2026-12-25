@@ -15,6 +15,7 @@
 		f.run(() => api<CheckRow[]>('checks'), 'checks');
 	});
 	const facets: Facet<CheckRow>[] = [
+		{ key: 'severity', label: 'Severity', get: (r) => r.severity },
 		{ key: 'domain', label: 'Domain', get: (r) => r.domain },
 		{ key: 'source', label: 'Source', get: (r) => r.source },
 		{ key: 'result', label: 'Last result', get: (r) => r.lastResult }

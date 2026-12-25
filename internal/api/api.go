@@ -94,13 +94,16 @@ func (s *Server) overview(w http.ResponseWriter, _ *http.Request) {
 func (s *Server) incidents(w http.ResponseWriter, _ *http.Request) {
 	snap := s.idx.Snapshot()
 	writeJSON(w, model.Rows(snap.Incidents, snap.IncidentRow, func(a, b model.IncidentRow) int {
-		// Open first, then newest.
+		// Open first, the most severe on top; the resolved ones newest first.
 		ao, bo := a.Phase != string(kv1.IncidentResolved), b.Phase != string(kv1.IncidentResolved)
 		if ao != bo {
 			if ao {
 				return -1
 			}
 			return 1
+		}
+		if ao {
+			return model.CompareUrgent(a, b)
 		}
 		return cmp.Or(b.Created.Compare(a.Created), cmp.Compare(a.Name, b.Name))
 	}))

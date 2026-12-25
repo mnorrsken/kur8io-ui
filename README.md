@@ -13,16 +13,16 @@ infrastructure.
 - **Overview:** remediations waiting for approval or held by Kuratio, open and
   Undiagnosed incidents, each domain's mode, nodes in maintenance, checks and runbooks
   with errors, recently finished remediations.
-- **Incidents:** evidence, diagnosis, history, the evidence bundle and
+- **Incidents:** severity, evidence, diagnosis, history, the evidence bundle and
   notification state, the runbook used and the other runbooks for the check, and
   what keeps the repair from going on.
 - **Remediations:** why one waits or stopped, each runbook step with its
   status, target and node, who approved it, and Approve and Reject buttons when
   you turn them on.
-- **Checks and runbooks:** source, `faultWhen`, evidence rules, steps and
+- **Checks and runbooks:** severity, source, `faultWhen`, evidence rules, steps and
   preconditions, circuit breakers, and the objects they link to. For each
   runbook, what Kuratio does when it matches (records only, waits for approval,
-  runs on its own, ...) and why, by Kuratio's own rules (v0.15.0).
+  runs on its own, ...) and why, by Kuratio's own rules (v0.16.0).
 - **Policy:** the mode asked for and the mode in force per domain, the soak
   period, auto-approved runbooks, maintenance, rate limits, windows,
   exclusions, plugins.

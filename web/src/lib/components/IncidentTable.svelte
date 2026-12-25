@@ -13,7 +13,7 @@
 		<table class="table">
 			<thead>
 				<tr>
-					<th>Incident</th><th>Phase</th><th>Fault</th><th>Domain</th><th>Target</th><th>Node</th><th>Runbook</th><th
+					<th>Incident</th><th>Severity</th><th>Phase</th><th>Fault</th><th>Domain</th><th>Target</th><th>Node</th><th>Runbook</th><th
 						>Remediation</th
 					><th>First seen</th>
 				</tr>
@@ -22,6 +22,7 @@
 				{#each rows as r (r.name)}
 					<tr>
 						<td><a class="link mono" href={href('incidents', r.name)}>{r.name}</a></td>
+						<td>{#if r.severity}<Pill tone={tone('severity', r.severity)} text={r.severity} />{/if}</td>
 						<td>
 							<Pill tone={tone('incident', r.phase)} text={r.phase || 'New'} />
 							{#if r.undiagnosedReason}<span class="muted"> {r.undiagnosedReason}</span>{/if}

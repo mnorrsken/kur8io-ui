@@ -17,6 +17,7 @@
 	});
 	const facets: Facet<IncidentRow>[] = [
 		{ key: 'state', label: 'State', get: (r) => (r.phase === 'Resolved' ? 'resolved' : 'open') },
+		{ key: 'severity', label: 'Severity', get: (r) => r.severity },
 		{ key: 'phase', label: 'Phase', get: (r) => r.phase },
 		{ key: 'domain', label: 'Domain', get: (r) => r.domain },
 		{ key: 'node', label: 'Node', get: (r) => r.node }
@@ -35,7 +36,7 @@
 <svelte:head><title>Incidents · Kuratio</title></svelte:head>
 
 <h1 class="page-title">Incidents</h1>
-<p class="prose-sm intro">One incident per fault and target. Open incidents come first.</p>
+<p class="prose-sm intro">One incident per fault and target. Open incidents come first, the most severe on top.</p>
 <Loading {f}>
 	<FilterBar rows={f.data ?? []} {facets} shown={rows.length} />
 	<div class="card"><IncidentTable {rows} empty="No incidents match." /></div>

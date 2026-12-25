@@ -5,6 +5,18 @@ All notable changes to this project are documented here. Headings use
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-25
+
+### Added
+
+- Incidents and checks show their severity (critical, warning or info), and you can filter
+  on it. Open incidents are sorted by it, the most severe on top, and the overview counts
+  the critical ones. It needs Kuratio v0.16.0; with an older one it stays empty.
+
+### Changed
+
+- Kuratio's own rules and the catalog are those of v0.16.0.
+
 ## [0.6.1] - 2026-12-25
 
 ### Changed

@@ -1,6 +1,7 @@
 package model_test
 
 import (
+	"slices"
 	"testing"
 	"time"
 
@@ -108,7 +109,7 @@ func TestLinks(t *testing.T) {
 
 func TestOverview(t *testing.T) {
 	o := snapshot(t).Overview()
-	if o.Counts.Open != 5 || o.Counts.Incidents != 6 {
+	if o.Counts.Open != 5 || o.Counts.Critical != 4 || o.Counts.Incidents != 6 {
 		t.Errorf("counts = %+v", o.Counts)
 	}
 	if o.OpenByPhase["Undiagnosed"] != 1 || o.OpenByPhase["Resolved"] != 0 {
@@ -140,6 +141,26 @@ func TestOverview(t *testing.T) {
 	}
 	if o.Policy == nil {
 		t.Error("policy missing")
+	}
+}
+
+func TestCompareUrgent(t *testing.T) {
+	now := time.Now()
+	row := func(name, severity string, age time.Duration) model.IncidentRow {
+		return model.IncidentRow{Name: name, Severity: severity, Created: now.Add(-age)}
+	}
+	rows := []model.IncidentRow{
+		row("info", "info", 0), row("old-warning", "warning", 3*time.Hour), row("not-recorded", "", 2*time.Hour),
+		row("new-warning", "warning", time.Hour), row("old-critical", "critical", 9*time.Hour), row("critical", "critical", 8*time.Hour),
+	}
+	slices.SortFunc(rows, model.CompareUrgent)
+	var got []string
+	for _, r := range rows {
+		got = append(got, r.Name)
+	}
+	want := []string{"critical", "old-critical", "new-warning", "not-recorded", "old-warning", "info"}
+	if !slices.Equal(got, want) {
+		t.Errorf("order = %v, want %v", got, want)
 	}
 }
 

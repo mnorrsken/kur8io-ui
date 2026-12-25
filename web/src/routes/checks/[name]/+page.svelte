@@ -48,6 +48,7 @@
 <Loading {f}>
 	{#if d && o}
 		<div class="head">
+			{#if spec.severity}<Pill tone={tone('severity', spec.severity)} text={spec.severity} />{/if}
 			{#if st.lastResult}<Pill tone={tone('result', st.lastResult)} text="last result {st.lastResult}" />{/if}
 			{#if ready}<Pill tone={tone('condition', ready.status)} text={ready.status === 'True' ? 'ready' : 'not ready'} />{/if}
 			<span class="muted">domain</span>

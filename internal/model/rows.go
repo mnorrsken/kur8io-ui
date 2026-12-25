@@ -1,6 +1,7 @@
 package model
 
 import (
+	"cmp"
 	"slices"
 	"time"
 
@@ -35,12 +36,14 @@ func ptime(t *metav1.Time) *time.Time {
 
 // IncidentRow is one incident in a list.
 type IncidentRow struct {
-	Name              string     `json:"name"`
-	Domain            string     `json:"domain"`
-	Check             string     `json:"check"`
-	Target            kv1.Target `json:"target"`
-	Node              string     `json:"node,omitempty"`
-	Phase             string     `json:"phase"`
+	Name   string     `json:"name"`
+	Domain string     `json:"domain"`
+	Check  string     `json:"check"`
+	Target kv1.Target `json:"target"`
+	Node   string     `json:"node,omitempty"`
+	Phase  string     `json:"phase"`
+	// Severity as Kuratio wrote it; empty from before it had one.
+	Severity          string     `json:"severity,omitempty"`
 	UndiagnosedReason string     `json:"undiagnosedReason,omitempty"`
 	FaultPresent      bool       `json:"faultPresent"`
 	Diagnosis         string     `json:"diagnosis,omitempty"`
@@ -60,7 +63,7 @@ func (s *Snapshot) IncidentRow(o *Object[kv1.Incident]) IncidentRow {
 	inc := &o.Typed
 	r := IncidentRow{
 		Name: inc.Name, Domain: string(inc.Spec.Domain), Check: inc.Spec.CheckRef, Target: inc.Spec.Target,
-		Node: inc.Spec.NodeName, Phase: string(inc.Status.Phase), UndiagnosedReason: string(inc.Status.UndiagnosedReason),
+		Node: inc.Spec.NodeName, Phase: string(inc.Status.Phase), Severity: string(inc.Status.Severity), UndiagnosedReason: string(inc.Status.UndiagnosedReason),
 		FaultPresent: inc.Status.FaultPresent, Remediation: inc.Status.RemediationRef, ReopenCount: inc.Status.ReopenCount,
 		Created: inc.CreationTimestamp.Time, FirstSeen: ptime(inc.Status.FirstSeenTime),
 		LastSeen: ptime(inc.Status.LastSeenTime), Resolved: ptime(inc.Status.ResolvedTime),
@@ -73,6 +76,21 @@ func (s *Snapshot) IncidentRow(o *Object[kv1.Incident]) IncidentRow {
 		r.RemediationPhase = string(rem.Typed.Status.Phase)
 	}
 	return r
+}
+
+// CompareUrgent sorts open incidents: the most severe first, then the newest.
+func CompareUrgent(a, b IncidentRow) int {
+	return cmp.Or(severityRank(a.Severity)-severityRank(b.Severity), b.Created.Compare(a.Created), cmp.Compare(a.Name, b.Name))
+}
+
+func severityRank(s string) int {
+	switch kv1.Severity(s).OrDefault() {
+	case kv1.SeverityCritical:
+		return 0
+	case kv1.SeverityInfo:
+		return 2
+	}
+	return 1
 }
 
 // RemediationRow is one remediation in a list.
@@ -126,6 +144,7 @@ func (s *Snapshot) RemediationRow(o *Object[kv1.Remediation]) RemediationRow {
 type CheckRow struct {
 	Name          string     `json:"name"`
 	Domain        string     `json:"domain"`
+	Severity      string     `json:"severity,omitempty"`
 	Source        string     `json:"source"`
 	Probe         string     `json:"probe,omitempty"`
 	Interval      string     `json:"interval,omitempty"`
@@ -175,7 +194,7 @@ func probe(src kv1.CheckSource) string {
 func (s *Snapshot) CheckRow(o *Object[kv1.Check]) CheckRow {
 	c := &o.Typed
 	r := CheckRow{
-		Name: c.Name, Domain: string(c.Spec.Domain), Source: string(c.Spec.Source.Type), Probe: probe(c.Spec.Source),
+		Name: c.Name, Domain: string(c.Spec.Domain), Severity: string(c.Spec.Severity), Source: string(c.Spec.Source.Type), Probe: probe(c.Spec.Source),
 		Interval: dur(c.Spec.Interval), For: dur(c.Spec.For), LastResult: string(c.Status.LastResult),
 		LastRun: ptime(c.Status.LastRunTime), Ready: cond(c.Status.Conditions, kv1.ConditionReady), Runbooks: []string{},
 	}
