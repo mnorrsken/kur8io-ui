@@ -107,7 +107,7 @@
 			<button class="theme" onclick={cycleTheme} title="Theme: {theme}">
 				{theme === 'auto' ? 'Auto' : theme === 'dark' ? 'Dark' : 'Light'}
 			</button>
-			{#if version}<span class="ver muted">{version}</span>{/if}
+			{#if version}<span class="ver">{version}</span>{/if}
 		</div>
 	</nav>
 	<main>
@@ -132,8 +132,12 @@
 		flex-direction: column;
 		gap: 14px;
 		padding: 18px 14px;
-		border-right: 1px solid var(--hairline);
-		background: var(--surface);
+		background: var(--nav);
+		color: var(--nav-ink-2);
+	}
+	nav :focus-visible,
+	.mobile :focus-visible {
+		outline-color: var(--nav-on);
 	}
 	.brand {
 		display: flex;
@@ -143,6 +147,7 @@
 		font-size: 16px;
 		letter-spacing: -0.01em;
 		padding: 0 4px;
+		color: var(--nav-ink);
 	}
 	ul {
 		display: flex;
@@ -154,7 +159,6 @@
 		font-weight: 600;
 		letter-spacing: 0.04em;
 		text-transform: uppercase;
-		color: var(--muted);
 		padding: 0 10px;
 		margin-bottom: -8px;
 	}
@@ -163,15 +167,15 @@
 		padding: 7px 10px;
 		border-radius: 6px;
 		font-size: 13.5px;
-		color: var(--ink-2);
 	}
 	ul a:hover {
-		background: var(--surface-2);
-		color: var(--ink);
+		background: rgba(255, 255, 255, 0.07);
+		color: var(--nav-ink);
 	}
 	ul a.active {
-		background: var(--accent-wash);
-		color: var(--accent-ink);
+		background: rgba(255, 255, 255, 0.13);
+		box-shadow: inset 3px 0 var(--nav-on);
+		color: var(--nav-ink);
 		font-weight: 550;
 	}
 	.user {
@@ -181,10 +185,11 @@
 		gap: 8px;
 		font-size: 12.5px;
 		padding: 0 4px;
-		color: var(--ink-2);
 	}
 	.user a {
-		color: var(--accent-ink);
+		color: var(--nav-ink);
+		text-decoration: underline;
+		text-underline-offset: 3px;
 		flex: none;
 	}
 	.user + .foot {
@@ -202,22 +207,22 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 6px;
-		color: var(--muted);
 	}
 	.live .dot {
 		width: 7px;
 		height: 7px;
 		border-radius: 999px;
-		background: var(--axis);
+		background: var(--nav-ink-2);
+		opacity: 0.5;
 	}
 	.live.on .dot {
-		background: var(--good);
+		background: var(--nav-on);
+		opacity: 1;
 	}
 	.theme {
-		border: 1px solid var(--hairline);
+		border: 1px solid var(--nav-line);
 		border-radius: 5px;
 		padding: 1px 7px;
-		color: var(--ink-2);
 	}
 	.ver {
 		margin-left: auto;
@@ -242,8 +247,8 @@
 			align-items: center;
 			gap: 10px;
 			padding: 10px 16px;
-			border-bottom: 1px solid var(--hairline);
-			background: var(--surface);
+			background: var(--nav);
+			color: var(--nav-ink);
 			position: sticky;
 			top: 0;
 			z-index: 20;

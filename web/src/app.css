@@ -3,18 +3,24 @@
 /* Light theme tokens. Dark values are their own steps, not an inversion. */
 :root {
 	color-scheme: light;
-	--page: #f5f9f6;
-	--surface: #fbfdfb;
-	--surface-2: #edf3ef;
-	--ink: #0a0f0c;
-	--ink-2: #4b544e;
-	--muted: #66706a;
-	--hairline: #d8e2db;
-	--axis: #b5c4ba;
-	--ring: rgba(10, 30, 20, 0.12);
+	--page: #f7f7f7;
+	--surface: #ffffff;
+	--surface-2: #f0f0f0;
+	--ink: #111111;
+	--ink-2: #464646;
+	--muted: #636363;
+	--hairline: #e0e0e0;
+	--axis: #bdbdbd;
+	--ring: rgba(0, 0, 0, 0.12);
 	--accent: #12805c;
 	--accent-ink: #0b6347;
 	--accent-wash: #dff2e8;
+	/* The side menu carries the green; the content stays neutral. */
+	--nav: #14402f;
+	--nav-ink: #ffffff;
+	--nav-ink-2: #c9dcd2;
+	--nav-line: rgba(255, 255, 255, 0.16);
+	--nav-on: #5fd3a1;
 	--good: #0ca30c;
 	--good-ink: #006300;
 
@@ -24,51 +30,53 @@
 	--st-high: #ec835a;
 	--st-warn: #fab219;
 	--st-info: #6da7ec;
-	--st-none: #c9d3cc;
-	--track: #e4ece7;
+	--st-none: #cfcfcf;
+	--track: #e8e8e8;
 }
 
 @media (prefers-color-scheme: dark) {
 	:root:where(:not([data-theme='light'])) {
 		color-scheme: dark;
-		--page: #0b100d;
-		--surface: #151c18;
-		--surface-2: #1e2621;
-		--ink: #ebf1ed;
-		--ink-2: #b8c5bd;
-		--muted: #8e9b93;
-		--hairline: #26302a;
-		--axis: #323d36;
-		--ring: rgba(225, 255, 238, 0.1);
+		--page: #101010;
+		--surface: #1a1a1a;
+		--surface-2: #262626;
+		--ink: #f2f2f2;
+		--ink-2: #cacaca;
+		--muted: #a0a0a0;
+		--hairline: #2f2f2f;
+		--axis: #404040;
+		--ring: rgba(255, 255, 255, 0.11);
 		--accent: #2fa67a;
 		--accent-ink: #7fd0ae;
 		--accent-wash: #12301f;
+		--nav: #0f2d21;
 		--good: #0ca30c;
 		--good-ink: #0ca30c;
 		--st-info: #3987e5;
-		--st-none: #525d56;
-		--track: #26302a;
+		--st-none: #626262;
+		--track: #2f2f2f;
 	}
 }
 :root[data-theme='dark'] {
 	color-scheme: dark;
-	--page: #0b100d;
-	--surface: #151c18;
-	--surface-2: #1e2621;
-	--ink: #ebf1ed;
-	--ink-2: #b8c5bd;
-	--muted: #8e9b93;
-	--hairline: #26302a;
-	--axis: #323d36;
-	--ring: rgba(225, 255, 238, 0.1);
+	--page: #101010;
+	--surface: #1a1a1a;
+	--surface-2: #262626;
+	--ink: #f2f2f2;
+	--ink-2: #cacaca;
+	--muted: #a0a0a0;
+	--hairline: #2f2f2f;
+	--axis: #404040;
+	--ring: rgba(255, 255, 255, 0.11);
 	--accent: #2fa67a;
 	--accent-ink: #7fd0ae;
 	--accent-wash: #12301f;
+	--nav: #0f2d21;
 	--good: #0ca30c;
 	--good-ink: #0ca30c;
 	--st-info: #3987e5;
-	--st-none: #525d56;
-	--track: #26302a;
+	--st-none: #626262;
+	--track: #2f2f2f;
 }
 
 @theme inline {
@@ -113,11 +121,15 @@ body {
 	font-variant-numeric: tabular-nums;
 }
 
+/* Tables are full of links, so they keep the text color. */
 a.link {
-	color: var(--accent-ink);
+	text-decoration: underline;
+	text-decoration-color: var(--axis);
+	text-underline-offset: 3px;
 }
 a.link:hover {
-	text-decoration: underline;
+	color: var(--accent-ink);
+	text-decoration-color: currentColor;
 }
 
 :focus-visible {

@@ -5,6 +5,13 @@ All notable changes to this project are documented here. Headings use
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-25
+
+### Changed
+
+- Less green, so that text is easier to read: only the side menu is green, the content is
+  neutral gray and white, and links have the color of the text with a thin underline.
+
 ## [0.6.0] - 2026-12-25
 
 ### Added
