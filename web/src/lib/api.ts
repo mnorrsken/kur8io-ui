@@ -24,6 +24,16 @@ export async function api<T>(path: string, params?: Record<string, string | numb
 	return handle<T>(await fetch(url, { headers: { Accept: 'application/json' } }));
 }
 
+export async function post(path: string, body: unknown): Promise<void> {
+	return handle<void>(
+		await fetch('/api/v1/' + path, {
+			method: 'POST',
+			headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+			body: JSON.stringify(body)
+		})
+	);
+}
+
 /** The Policy named "cluster", the only one Kuratio reads, or null when there is none. */
 export function clusterPolicy(): Promise<Detail<PolicyObject> | null> {
 	return api<Detail<PolicyObject>>('policies/cluster').catch((e) => {

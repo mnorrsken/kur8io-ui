@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { blockedText, nextHelp, nodeAgentOff, pluginActionAllowed, undiagnosedText } from './status';
+import { approvalText, blockedText, nextHelp, nodeAgentOff, pluginActionAllowed, undiagnosedText } from './status';
 import type { PolicyObject } from './types';
 
 const policy = (spec: PolicyObject['spec']): PolicyObject => ({ metadata: { name: 'cluster' }, spec });
@@ -55,5 +55,13 @@ describe('undiagnosedText', () => {
 	it('falls back to the reason in words', () => {
 		expect(undiagnosedText({ undiagnosedReason: 'Conflict' })).toBe('more than one runbook matches');
 		expect(undiagnosedText({ undiagnosedReason: 'New' })).toBe('');
+	});
+});
+
+describe('approvalText', () => {
+	it('names the user when it is known', () => {
+		expect(approvalText('Approved', { user: 'jane', program: 'kur8io-ui' })).toBe('Approved by jane');
+		expect(approvalText('Rejected', { program: 'kubectl-edit' })).toBe('Rejected with kubectl-edit');
+		expect(approvalText('Approved')).toBe('Approved by a human');
 	});
 });

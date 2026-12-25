@@ -12,8 +12,9 @@ decisions). Kuratio's own design is wiki `Kuratio`.
 - Never put cluster details in the repo: fixtures (`internal/fixture`) and
   docs use made-up names. `make leakcheck` before committing.
 - The UI talks only to the API server, never to Kuratio's controller or
-  agents. Milestone 1 is read-only; writes (milestone 3 on) wait for the
-  open question "Write identity" on the wiki.
+  agents. Its own ServiceAccount is read-only. A write uses the signed-in
+  user's token (`internal/kube/approve.go`), never the UI's own rights, and
+  Kubernetes RBAC decides who may do it.
 - Objects go to the browser raw (managedFields and last-applied dropped).
   Kuratio's Go types (`github.com/mnorrsken/kur8io/api/v1alpha1`, pinned to
   a tag) are used only to link objects and to call `pkg/decision`, Kuratio's

@@ -37,6 +37,9 @@ type Config struct {
 	// sessions end when the pod restarts.
 	SessionKey []byte
 	SessionTTL time.Duration
+	// KeepToken keeps the user's ID token, encrypted in cookies, so that the
+	// API can act as the user in Kubernetes.
+	KeepToken bool
 }
 
 // Auth is the login handler and middleware.
@@ -229,6 +232,12 @@ func (a *Auth) callback(w http.ResponseWriter, r *http.Request) {
 	// fit in a cookie.
 	u.Groups = nil
 	a.setCookie(w, sessionCookie, u, a.cfg.SessionTTL)
+	if a.cfg.KeepToken {
+		// Without it the user can still read.
+		if err := a.setToken(w, u.Subject, raw, idt.Expiry); err != nil {
+			slog.Warn("cannot keep the login for changes", "err", err)
+		}
+	}
 	http.Redirect(w, r, f.Redirect, http.StatusFound)
 }
 
@@ -251,6 +260,7 @@ func (a *Auth) allowed(u User) bool {
 
 func (a *Auth) logout(w http.ResponseWriter, r *http.Request) {
 	a.clearCookie(w, sessionCookie)
+	a.clearToken(w)
 	http.Redirect(w, r, "/auth/signed-out", http.StatusFound)
 }
 

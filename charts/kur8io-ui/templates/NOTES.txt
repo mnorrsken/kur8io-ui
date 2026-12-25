@@ -1,5 +1,11 @@
 kur8io-ui is starting. It shows Kuratio's checks, runbooks, incidents,
-remediations and Policy, read-only, so install Kuratio first if you have not.
+remediations and Policy, so install Kuratio first if you have not.
+{{- if .Values.auth.oidc.approvals }}
+
+Signed-in users can approve remediations when Kubernetes lets them patch
+remediations.kur8io.nlforge.se. The API server must trust the OIDC issuer with
+"{{ .Values.auth.oidc.clientID }}" as an audience.
+{{- end }}
 
 {{- if .Values.ingress.enabled }}
 Open:

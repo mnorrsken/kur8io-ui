@@ -43,6 +43,9 @@ spec:
             - name: LOG_LEVEL
               value: {{ .Values.config.logLevel | quote }}
             {{- with .Values.auth.oidc }}
+            {{- if and .approvals (not .enabled) }}
+            {{- fail "auth.oidc.approvals needs auth.oidc.enabled" }}
+            {{- end }}
             {{- if .enabled }}
             - name: OIDC_ISSUER_URL
               value: {{ required "auth.oidc.issuerURL is required" .issuerURL | quote }}
@@ -58,6 +61,8 @@ spec:
               value: {{ join "," .allowedGroups | quote }}
             - name: OIDC_ALLOWED_EMAILS
               value: {{ join "," .allowedEmails | quote }}
+            - name: OIDC_APPROVALS
+              value: {{ .approvals | quote }}
             - name: OIDC_CLIENT_SECRET
               valueFrom:
                 secretKeyRef:

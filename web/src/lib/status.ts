@@ -1,7 +1,7 @@
 // Tones for status pills. Every pill shows its text too; the tone only adds
 // a colored dot.
 
-import type { Blocked, IncidentObject, PolicyObject } from './types';
+import type { ApprovedBy, Blocked, IncidentObject, PolicyObject } from './types';
 
 export type Tone = 'bad' | 'high' | 'warn' | 'info' | 'ok' | 'none';
 
@@ -101,6 +101,12 @@ export function blockedText(blocked?: Blocked): string {
 			return 'The repair was stopped, and Kuratio makes no new one while this fault lasts.';
 	}
 	return '';
+}
+
+/** Who answered a remediation, e.g. "Approved by jane". */
+export function approvalText(approval: string, by?: ApprovedBy): string {
+	if (by?.user) return `${approval} by ${by.user}`;
+	return by?.program ? `${approval} with ${by.program}` : `${approval} by a human`;
 }
 
 /** Kuratio's message when it is installed without the node agent, or "". Before v0.6.0 it does not say. */

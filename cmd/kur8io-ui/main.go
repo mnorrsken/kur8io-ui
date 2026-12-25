@@ -51,6 +51,8 @@ func run() error {
 	oidcGroupsClaim := flag.String("oidc-groups-claim", env("OIDC_GROUPS_CLAIM", "groups"), "ID token claim with group names (env OIDC_GROUPS_CLAIM)")
 	oidcGroups := flag.String("oidc-allowed-groups", env("OIDC_ALLOWED_GROUPS", ""), "comma separated groups allowed in; empty allows all (env OIDC_ALLOWED_GROUPS)")
 	oidcEmails := flag.String("oidc-allowed-emails", env("OIDC_ALLOWED_EMAILS", ""), "comma separated emails allowed in (env OIDC_ALLOWED_EMAILS)")
+	approvals := flag.Bool("oidc-approvals", env("OIDC_APPROVALS", "") == "true",
+		"let signed-in users approve remediations with their own Kubernetes rights; the API server must trust the OIDC issuer and client ID (env OIDC_APPROVALS)")
 	flag.Parse()
 
 	if *showVersion {
@@ -61,23 +63,31 @@ func run() error {
 	if err := level.UnmarshalText([]byte(*logLevel)); err != nil {
 		return fmt.Errorf("parsing log level: %w", err)
 	}
+	if *approvals && *oidcIssuer == "" && !*useFixture {
+		return errors.New("-oidc-approvals needs OIDC login")
+	}
 	slog.SetDefault(slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: level})))
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
 	var (
-		idx     *model.Index
-		hub     *api.Hub
-		backend api.Backend
-		start   func(context.Context) error
+		idx      *model.Index
+		hub      *api.Hub
+		backend  api.Backend
+		start    func(context.Context) error
+		approver api.Approver
 	)
 	if *useFixture {
 		src, err := fixture.New(time.Now())
 		if err != nil {
 			return err
 		}
-		backend = src
+		src.OnChange = func() {
+			idx.Invalidate()
+			hub.Notify()
+		}
+		backend, approver = src, src
 		slog.Warn("fixture mode: serving a made-up cluster")
 	} else {
 		cfg, err := kube.RestConfig(*kubeconfig)
@@ -92,12 +102,19 @@ func run() error {
 			return err
 		}
 		backend, start = cache, cache.Start
+		if *approvals {
+			approver = kube.NewApprover(cfg)
+		}
 	}
 	idx = model.NewIndex(backend)
 	hub = api.NewHub(idx.Generation, time.Second)
 
 	mux := http.NewServeMux()
-	api.New(idx, backend, hub, *useFixture).Register(mux)
+	srv := api.New(idx, backend, hub, *useFixture)
+	srv.Register(mux)
+	if *useFixture {
+		srv.EnableApprovals(fixture.Token, approver)
+	}
 	mux.Handle("/", web.Handler())
 	var handler http.Handler = mux
 	if *oidcIssuer != "" {
@@ -113,25 +130,30 @@ func run() error {
 			AllowedGroups: splitList(*oidcGroups),
 			AllowedEmails: splitList(*oidcEmails),
 			SessionKey:    []byte(os.Getenv("SESSION_KEY")),
+			KeepToken:     approver != nil && !*useFixture,
 		})
 		if err != nil {
 			return err
 		}
 		a.Register(mux)
 		handler = a.Middleware(mux)
+		if approver != nil && !*useFixture {
+			srv.EnableApprovals(a.Token, approver)
+			slog.Info("approvals enabled: users act with their own Kubernetes rights")
+		}
 		slog.Info("oidc login enabled", "issuer", *oidcIssuer)
 	}
 
 	// Requests (SSE streams in particular) end when the process is stopping.
-	srv := &http.Server{
+	httpSrv := &http.Server{
 		Addr: *listen, Handler: handler, ReadHeaderTimeout: 10 * time.Second,
 		BaseContext: func(net.Listener) context.Context { return ctx },
 	}
 	errc := make(chan error, 2)
 	go func() {
-		slog.Info("listening", "addr", srv.Addr)
-		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
-			errc <- fmt.Errorf("serving %s: %w", srv.Addr, err)
+		slog.Info("listening", "addr", httpSrv.Addr)
+		if err := httpSrv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			errc <- fmt.Errorf("serving %s: %w", httpSrv.Addr, err)
 		}
 	}()
 	if start != nil {
@@ -156,7 +178,7 @@ func run() error {
 	}
 	shutCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	if err := srv.Shutdown(shutCtx); err != nil {
+	if err := httpSrv.Shutdown(shutCtx); err != nil {
 		slog.Warn("shutting down", "err", err)
 	}
 	return nil

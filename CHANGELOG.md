@@ -5,6 +5,24 @@ All notable changes to this project are documented here. Headings use
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-25
+
+### Added
+
+- Approve or reject a remediation that waits for a human, in the UI. The page shows
+  risk, target, node, steps and the evidence of the incident, and asks once more
+  before it sends the answer. It is done with the Kubernetes rights of the signed-in
+  user, never of the UI. Off by default: `auth.oidc.approvals`, see the README for
+  what the API server needs.
+- A remediation shows who approved or rejected it, or with which program.
+
+### Changed
+
+- Kuratio's own rules and the catalog are those of v0.15.0. A runbook that marks a
+  node as out of service on a human's word always waits for approval, also when the
+  Policy approves it by itself.
+- Other sites cannot show the UI in a frame.
+
 ## [0.5.0] - 2026-12-24
 
 ### Added

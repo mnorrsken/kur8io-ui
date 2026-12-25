@@ -24,6 +24,11 @@ func TestNext(t *testing.T) {
 		return obj("Policy", "cluster", map[string]any{"domains": []any{map[string]any{"name": "node", "mode": mode}}}, status)
 	}
 	reboot, restart := map[string]any{"type": "RebootNode"}, map[string]any{"type": "RestartPod"}
+	autoApprove := policy("enforce", "True")
+	autoApprove["spec"].(map[string]any)["autoApprove"] = []any{"*"}
+	outOfService := func(proof string) map[string]any {
+		return map[string]any{"type": "MarkNodeOutOfService", "markNodeOutOfService": map[string]any{"proof": proof}}
+	}
 	plugin := map[string]any{"type": "Plugin", "plugin": map[string]any{"plugin": "ceph", "action": "RestartDaemon", "scope": "Cluster"}}
 	tests := []struct {
 		name    string
@@ -41,6 +46,9 @@ func TestNext(t *testing.T) {
 		{"agent off, not needed", policy("enforce", "False"), runbook("low", restart), "Run", "LowRisk", "low", []string{"controller"}},
 		{"agent not reported", policy("enforce", ""), runbook("low", reboot), "Run", "LowRisk", "low", []string{"agent"}},
 		{"action new in v0.8.0, agent off", policy("enforce", "False"), runbook("low", map[string]any{"type": "FlushStaleConntrack"}), "Report", "NoNodeAgent", "low", []string{"agent"}},
+		{"auto-approved", autoApprove, runbook("high", reboot), "Run", "AutoApproved", "high", []string{"agent"}},
+		{"only a human knows that the node is off", autoApprove, runbook("high", outOfService("Approval")), "Approval", "AwaitingApproval", "high", []string{"controller"}},
+		{"the watchdog proves that the node is off", autoApprove, runbook("low", outOfService("Watchdog")), "Run", "LowRisk", "low", []string{"controller"}},
 		{"plugin action not allowed", policy("enforce", "True"), runbook("low", plugin), "Skip", "PluginNotAllowed", "high", []string{"controller"}},
 	}
 	for _, tt := range tests {

@@ -26,6 +26,8 @@ type Backend interface {
 	Synced() bool
 	Installed() bool
 	Events(ctx context.Context, uid string) ([]model.Event, error)
+	// ApprovedBy says who set a remediation's approval; nil when unknown.
+	ApprovedBy(ctx context.Context, name string) (*model.ApprovedBy, error)
 }
 
 // Server holds the API handlers.
@@ -34,6 +36,9 @@ type Server struct {
 	backend Backend
 	hub     *Hub
 	fixture bool
+	// Set when users may approve remediations.
+	token    func(*http.Request) (string, error)
+	approver Approver
 }
 
 // New returns an API server. fixture says the data is made up, so the UI
@@ -53,6 +58,8 @@ func (s *Server) Register(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/v1/incidents/{name}", s.incident)
 	mux.HandleFunc("GET /api/v1/remediations", s.remediations)
 	mux.HandleFunc("GET /api/v1/remediations/{name}", s.remediation)
+	mux.HandleFunc("GET /api/v1/remediations/{name}/approval", s.approval)
+	mux.HandleFunc("POST /api/v1/remediations/{name}/approval", s.approve)
 	mux.HandleFunc("GET /api/v1/checks", s.checks)
 	mux.HandleFunc("GET /api/v1/checks/{name}", s.check)
 	mux.HandleFunc("GET /api/v1/runbooks", s.runbooks)
@@ -226,6 +233,16 @@ func (s *Server) remediation(w http.ResponseWriter, r *http.Request) {
 	if hasIncident {
 		row := snap.IncidentRow(inc)
 		out.Incident = &row
+		out.Evidence = inc.Typed.Status.Evidence
+	}
+	if rem.Spec.Approval != "" {
+		ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
+		defer cancel()
+		by, err := s.backend.ApprovedBy(ctx, rem.Name)
+		if err != nil {
+			slog.Debug("reading who approved", "remediation", rem.Name, "err", err)
+		}
+		out.ApprovedBy = by
 	}
 	writeJSON(w, out)
 }
@@ -237,8 +254,11 @@ type RemediationDetail struct {
 	RunbookObject map[string]any `json:"runbookObject,omitempty"`
 	// RunbookChanged is true when the runbook's generation is no longer the
 	// one the remediation pinned; Kuratio then skips it.
-	RunbookChanged bool          `json:"runbookChanged"`
-	Blocked        model.Blocked `json:"blocked,omitempty"`
+	RunbookChanged bool `json:"runbookChanged"`
+	// Evidence of the incident: what a human must know before they answer.
+	Evidence   []kv1.EvidenceEntry `json:"evidence,omitempty"`
+	ApprovedBy *model.ApprovedBy   `json:"approvedBy,omitempty"`
+	Blocked    model.Blocked       `json:"blocked,omitempty"`
 }
 
 func (s *Server) check(w http.ResponseWriter, r *http.Request) {

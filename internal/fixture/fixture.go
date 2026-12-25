@@ -6,9 +6,13 @@ import (
 	"context"
 	_ "embed"
 	"fmt"
+	"maps"
+	"net/http"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 
 	corev1 "k8s.io/api/core/v1"
@@ -31,13 +35,18 @@ var resources = map[string]string{
 
 // Source implements the API backend over the fixture objects.
 type Source struct {
-	objs   map[string][]map[string]any
-	events map[string][]model.Event // by involved object UID
+	// OnChange is called after an approval, if set.
+	OnChange func()
+
+	mu       sync.RWMutex
+	objs     map[string][]map[string]any
+	events   map[string][]model.Event     // by involved object UID
+	approved map[string]*model.ApprovedBy // by remediation name
 }
 
 // New loads the fixture with its times moved so that Anchor becomes now.
 func New(now time.Time) (*Source, error) {
-	s := &Source{objs: map[string][]map[string]any{}, events: map[string][]model.Event{}}
+	s := &Source{objs: map[string][]map[string]any{}, events: map[string][]model.Event{}, approved: map[string]*model.ApprovedBy{}}
 	shift := now.Sub(Anchor)
 	for i, doc := range regexp.MustCompile(`(?m)^---\s*$`).Split(clusterYAML, -1) {
 		if strings.TrimSpace(doc) == "" {
@@ -69,6 +78,10 @@ func New(now time.Time) (*Source, error) {
 		if !ok {
 			return nil, fmt.Errorf("fixture document %d: unknown kind %q", i, kind)
 		}
+		if by := kube.ApprovalSetBy(o); by != nil {
+			s.approved[name(o)] = by
+		}
+		kube.TrimObject(o)
 		s.objs[res] = append(s.objs[res], o)
 	}
 	for _, ev := range s.events {
@@ -99,7 +112,59 @@ func shiftTimes(v any, d time.Duration) any {
 }
 
 // List returns the fixture objects of a resource.
-func (s *Source) List(resource string) []map[string]any { return s.objs[resource] }
+func (s *Source) List(resource string) []map[string]any {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return slices.Clone(s.objs[resource])
+}
+
+func name(o map[string]any) string {
+	md, _ := o["metadata"].(map[string]any)
+	n, _ := md["name"].(string)
+	return n
+}
+
+// User is who the fixture says is signed in.
+const User = "jane@example.com"
+
+// Token stands in for the login: fixture mode has none.
+func Token(*http.Request) (string, error) { return "fixture", nil }
+
+// Access lets everybody approve in the made-up cluster.
+func (s *Source) Access(context.Context, string, string) (model.Access, error) {
+	return model.Access{User: User, Allowed: true}, nil
+}
+
+// Approve sets the approval in memory. No Kuratio acts on it.
+func (s *Source) Approve(_ context.Context, _ string, d model.Decision) error {
+	s.mu.Lock()
+	for i, o := range s.objs[model.Remediations] {
+		if name(o) != d.Name {
+			continue
+		}
+		// Readers hold the old maps, so change copies.
+		o = maps.Clone(o)
+		spec, _ := o["spec"].(map[string]any)
+		spec = maps.Clone(spec)
+		spec["approval"] = d.Approval
+		o["spec"] = spec
+		s.objs[model.Remediations][i] = o
+		now := time.Now()
+		s.approved[d.Name] = &model.ApprovedBy{User: d.User, Program: "kur8io-ui", Time: &now}
+	}
+	s.mu.Unlock()
+	if s.OnChange != nil {
+		s.OnChange()
+	}
+	return nil
+}
+
+// ApprovedBy returns who set the approval of a remediation.
+func (s *Source) ApprovedBy(_ context.Context, name string) (*model.ApprovedBy, error) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return s.approved[name], nil
+}
 
 // Synced is always true.
 func (s *Source) Synced() bool { return true }

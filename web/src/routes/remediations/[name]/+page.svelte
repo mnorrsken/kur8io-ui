@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import ActionView from '#lib/components/ActionView.svelte';
+	import Approval from '#lib/components/Approval.svelte';
 	import Conditions from '#lib/components/Conditions.svelte';
 	import Events from '#lib/components/Events.svelte';
 	import IncidentTable from '#lib/components/IncidentTable.svelte';
@@ -14,15 +15,18 @@
 	import { Fetcher } from '#lib/fetcher.svelte.ts';
 	import { duration, href, runsOn, targetText } from '#lib/format.ts';
 	import { live } from '#lib/live.svelte.ts';
-	import { tone } from '#lib/status.ts';
+	import { approvalText, tone } from '#lib/status.ts';
 	import type { RemediationDetail, Step, StepStatus } from '#lib/types.ts';
 
 	const name = $derived(page.params.name ?? '');
 	const f = new Fetcher<RemediationDetail>();
-	$effect(() => {
-		live.cluster;
+	function load() {
 		const n = name;
 		f.run(() => api<RemediationDetail>('remediations/' + encodeURIComponent(n)), n);
+	}
+	$effect(() => {
+		live.cluster;
+		load();
 	});
 	const d = $derived(f.data);
 	const o = $derived(d?.object);
@@ -56,7 +60,7 @@
 			<Pill tone={tone('remediation', st.phase)} text={st.phase || 'New'} />
 			<Pill tone={tone('risk', o.spec?.risk)} text="{o.spec?.risk} risk" />
 			{#if o.spec?.dryRun}<span class="pill">dry run</span>{/if}
-			{#if o.spec?.approval}<span class="pill">{o.spec.approval} by a human</span>{/if}
+			{#if o.spec?.approval}<span class="pill">{approvalText(o.spec.approval, d.approvedBy)}</span>{/if}
 			{#if d.runbook}<span class="muted">domain</span> {d.runbook.domain}{/if}
 			<Mode mode={d.mode} source={d.modeSource} />
 		</div>
@@ -67,10 +71,8 @@
 			</p>
 		{/if}
 		{#if d.blocked === 'approval'}
-			<p class="banner info">
-				This remediation waits for a human. Approving from the UI comes in a later version; today set
-				<span class="code">spec.approval</span> with kubectl.
-			</p>
+			<!-- Start over when it is replaced: an answer is for the one that was shown. -->
+			{#key o.metadata.uid}<Approval {d} onanswer={load} />{/key}
 		{/if}
 		{#if d.runbookChanged}
 			<p class="banner warn">

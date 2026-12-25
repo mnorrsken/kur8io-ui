@@ -194,6 +194,23 @@ export interface RemediationDetail extends Detail<RemediationObject> {
 	runbookObject?: RunbookObject;
 	runbookChanged: boolean;
 	blocked?: Blocked;
+	/** The incident's evidence. */
+	evidence?: { name: string; value: string }[];
+	approvedBy?: ApprovedBy;
+}
+
+/** Who set spec.approval. The user is known when it was done in this UI. */
+export interface ApprovedBy {
+	user?: string;
+	program: string;
+	time?: string;
+}
+
+/** Whether the signed-in user can answer a remediation in this UI. */
+export interface ApprovalState {
+	state: 'off' | 'signin' | 'denied' | 'ok';
+	user?: string;
+	message?: string;
 }
 
 // Kind-specific raw shapes.
