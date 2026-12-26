@@ -13,7 +13,7 @@ decisions). Kuratio's own design is wiki `Kuratio`.
   docs use made-up names. `make leakcheck` before committing.
 - The UI talks only to the API server, never to Kuratio's controller or
   agents. Its own ServiceAccount is read-only. A write uses the signed-in
-  user's token (`internal/kube/approve.go`), never the UI's own rights, and
+  user's token (`internal/kube/approve.go`, `edit.go`), never the UI's own rights, and
   Kubernetes RBAC decides who may do it.
 - Objects go to the browser raw (managedFields and last-applied dropped).
   Kuratio's Go types (`github.com/mnorrsken/kur8io/api/v1alpha1`, pinned to

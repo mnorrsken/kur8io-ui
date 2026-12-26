@@ -4,6 +4,7 @@
 	import Cel from '#lib/components/Cel.svelte';
 	import CheckTable from '#lib/components/CheckTable.svelte';
 	import Conditions from '#lib/components/Conditions.svelte';
+	import EditLink from '#lib/components/EditLink.svelte';
 	import Events from '#lib/components/Events.svelte';
 	import IncidentTable from '#lib/components/IncidentTable.svelte';
 	import Loading from '#lib/components/Loading.svelte';
@@ -61,6 +62,7 @@
 			<span class="muted">domain</span>
 			{spec.domain}
 			<Mode mode={d.mode} source={d.modeSource} />
+			<EditLink resource="runbooks" {name} />
 		</div>
 		{#if ready && ready.status !== 'True'}
 			<p class="banner bad"><span class="mono">{ready.reason}</span>: {ready.message}</p>

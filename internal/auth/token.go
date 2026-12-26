@@ -15,13 +15,15 @@ import (
 	"time"
 )
 
+// TokenPath starts every path that acts as the user.
+const TokenPath = "/api/v1/me/"
+
 // The user's ID token is a login to the Kubernetes API, so it is kept apart
 // from the session: encrypted, never sent to another site, and only sent back
 // for the paths that use it. A browser takes about 4 KB per cookie, and a token
 // with many groups is larger, so it is split.
 const (
 	tokenCookie    = "kur8io_ui_token"
-	tokenPath      = "/api/v1/remediations/"
 	tokenChunk     = 3500
 	maxTokenChunks = 5
 )
@@ -74,7 +76,7 @@ func (a *Auth) setToken(w http.ResponseWriter, subject, token string, expires ti
 
 func (a *Auth) tokenCookie(i int, value string, maxAge int) *http.Cookie {
 	return &http.Cookie{
-		Name: tokenCookie + strconv.Itoa(i), Value: value, Path: tokenPath, MaxAge: maxAge,
+		Name: tokenCookie + strconv.Itoa(i), Value: value, Path: TokenPath, MaxAge: maxAge,
 		HttpOnly: true, Secure: a.secure, SameSite: http.SameSiteStrictMode,
 	}
 }

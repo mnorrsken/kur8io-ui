@@ -2,7 +2,7 @@ package model
 
 import "time"
 
-// Access is what the API server says about a user and one remediation.
+// Access is what the API server says about a user and one object.
 type Access struct {
 	// User is the name Kubernetes knows them by.
 	User    string

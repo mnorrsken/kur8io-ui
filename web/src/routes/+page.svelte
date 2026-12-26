@@ -1,5 +1,6 @@
 <script lang="ts">
 	import CheckTable from '#lib/components/CheckTable.svelte';
+	import GroupTable from '#lib/components/GroupTable.svelte';
 	import IncidentTable from '#lib/components/IncidentTable.svelte';
 	import Loading from '#lib/components/Loading.svelte';
 	import Maintenance from '#lib/components/Maintenance.svelte';
@@ -87,6 +88,12 @@
 		<Section title="Open incidents" count={o.openIncidents.length} flush>
 			<IncidentTable rows={o.openIncidents} empty="No open incidents." />
 		</Section>
+
+		{#if o.openGroups.length}
+			<Section title="Incidents that began together" count={o.openGroups.length} flush>
+				<GroupTable rows={o.openGroups} />
+			</Section>
+		{/if}
 
 		<div class="grid2">
 			<Section title="Domains" count={o.domains.length} flush>

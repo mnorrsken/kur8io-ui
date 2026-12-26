@@ -69,6 +69,9 @@ func TestStatusCodes(t *testing.T) {
 		{"/api/v1/incidents", 200},
 		{"/api/v1/incidents/kubelet-worker-2-a91", 200},
 		{"/api/v1/incidents/nope", 404},
+		{"/api/v1/groups", 200},
+		{"/api/v1/groups/20260101-115500-a91c03f2", 200},
+		{"/api/v1/groups/nope", 404},
 		{"/api/v1/remediations", 200},
 		{"/api/v1/remediations/etcd-cp-2-c47-1", 200},
 		{"/api/v1/remediations/nope", 404},
@@ -108,6 +111,28 @@ func TestIncidentDetail(t *testing.T) {
 	}
 	if !strings.Contains(d.YAML, "kind: Incident") {
 		t.Errorf("yaml = %q", d.YAML)
+	}
+}
+
+func TestGroups(t *testing.T) {
+	srv := newTestServer(t, nil)
+	var rows []model.GroupRow
+	get(t, srv, "/api/v1/groups", &rows)
+	if len(rows) != 2 || rows[0].Name != "20260101-115500-a91c03f2" || rows[0].Ongoing != 2 || rows[1].End == nil {
+		t.Errorf("groups = %+v", rows)
+	}
+	var g, in, alone Detail
+	get(t, srv, "/api/v1/groups/20260101-115500-a91c03f2", &g)
+	if g.Group == nil || g.Group.Count != 3 || len(g.Members) != 3 || !strings.Contains(g.YAML, "kind: IncidentGroup") {
+		t.Errorf("group = %+v, members = %+v", g.Group, g.Members)
+	}
+	get(t, srv, "/api/v1/incidents/kubelet-worker-2-a91", &in)
+	if in.Group == nil || in.Group.Name != "20260101-115500-a91c03f2" {
+		t.Errorf("group of the incident = %+v", in.Group)
+	}
+	get(t, srv, "/api/v1/incidents/etcd-cp-2-c47", &alone)
+	if alone.Group != nil {
+		t.Errorf("incident that is alone: group = %+v", alone.Group)
 	}
 }
 

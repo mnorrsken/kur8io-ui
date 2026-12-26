@@ -30,12 +30,12 @@ var Anchor = time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
 
 var resources = map[string]string{
 	"Check": model.Checks, "Runbook": model.Runbooks, "Incident": model.Incidents,
-	"Remediation": model.Remediations, "Policy": model.Policies,
+	"Remediation": model.Remediations, "Policy": model.Policies, "IncidentGroup": model.Groups,
 }
 
 // Source implements the API backend over the fixture objects.
 type Source struct {
-	// OnChange is called after an approval, if set.
+	// OnChange is called after an approval or an edit, if set.
 	OnChange func()
 
 	mu       sync.RWMutex
@@ -130,8 +130,8 @@ const User = "jane@example.com"
 // Token stands in for the login: fixture mode has none.
 func Token(*http.Request) (string, error) { return "fixture", nil }
 
-// Access lets everybody approve in the made-up cluster.
-func (s *Source) Access(context.Context, string, string) (model.Access, error) {
+// Access lets everybody do everything in the made-up cluster.
+func (s *Source) Access(context.Context, string, string, string, string) (model.Access, error) {
 	return model.Access{User: User, Allowed: true}, nil
 }
 

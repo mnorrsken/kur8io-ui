@@ -88,6 +88,8 @@
 					<dd><a class="link mono" href={href('checks', o.spec?.checkRef ?? '')}>{o.spec?.checkRef}</a></dd>
 					<dt>First seen</dt>
 					<dd><Time iso={st.firstSeenTime} /></dd>
+					{#if st.faultStartTime}<dt>Fault began</dt>
+						<dd><Time iso={st.faultStartTime} /> <span class="muted">as the node agent saw it</span></dd>{/if}
 					<dt>Fault since</dt>
 					<dd><Time iso={st.faultSince} empty="not in a run of faults now" /></dd>
 					<dt>Last seen</dt>
@@ -98,6 +100,12 @@
 						<dd><Time iso={st.resolvedTime} /></dd>{/if}
 					{#if st.reopenCount}<dt>Reopened</dt>
 						<dd class="num">{st.reopenCount} times in a row</dd>{/if}
+					{#if d.group && d.group.count > 1}<dt>Began together with</dt>
+						<dd>
+							<a class="link" href={href('groups', d.group.name)}
+								>{d.group.count - 1} other {d.group.count === 2 ? 'incident' : 'incidents'}</a
+							>
+						</dd>{/if}
 					<dt>Fingerprint</dt>
 					<dd class="mono muted">{o.spec?.fingerprint}</dd>
 				</dl>
@@ -214,6 +222,8 @@
 					<dd><Time iso={st.notification.webhookSentTime} empty="not sent" /></dd>
 					<dt>Alert sent</dt>
 					<dd><Time iso={st.notification.alertSentTime} empty="not sent" /></dd>
+					{#if st.notification.group}<dt>Group in it</dt>
+						<dd class="mono">{st.notification.group}</dd>{/if}
 					{#if st.notification.endTime}<dt>Over</dt>
 						<dd><Time iso={st.notification.endTime} /></dd>{/if}
 					{#if st.notification.lastError}<dt>Last error</dt>

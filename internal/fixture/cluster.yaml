@@ -139,6 +139,8 @@ kind: Check
 metadata:
   name: node-memory
   uid: chk-memory
+  annotations:
+    argocd.argoproj.io/tracking-id: demo-rules:kur8io.nlforge.se/Check:/node-memory
   generation: 1
   creationTimestamp: "2025-12-01T09:00:00Z"
 spec:
@@ -272,6 +274,8 @@ kind: Check
 metadata:
   name: pvc-pending
   uid: chk-pvc
+  annotations:
+    meta.helm.sh/release-name: demo-rules
   generation: 1
   creationTimestamp: "2025-12-20T09:00:00Z"
 spec:
@@ -497,6 +501,10 @@ status:
     name: kubelet-unresponsive
     runbookRef: restart-kubelet
   remediationRef: kubelet-worker-2-a91-1
+  group:
+    name: 20260101-115500-a91c03f2
+    faultSince: "2026-01-01T11:55:00Z"
+    startTime: "2026-01-01T11:55:00Z"
   evidence:
   - name: error
     value: "Get \"https://127.0.0.1:10250/healthz\": dial tcp 127.0.0.1:10250: connect: connection refused"
@@ -537,6 +545,10 @@ status:
     name: etcd-member-down
     runbookRef: restart-etcd-member
   remediationRef: etcd-cp-2-c47-1
+  group:
+    name: 20260101-112000-c47e19a0
+    faultSince: "2026-01-01T11:20:00Z"
+    startTime: "2026-01-01T11:20:00Z"
   evidence:
   - name: error
     value: "context deadline exceeded"
@@ -576,6 +588,10 @@ status:
     name: coredns-silent
     runbookRef: restart-silent-coredns
   remediationRef: coredns-5d8f-x2-b13-1
+  group:
+    name: 20260101-080800-a40c91d2
+    faultSince: "2026-01-01T08:10:00Z"
+    startTime: "2026-01-01T08:10:00Z"
   firstSeenTime: "2026-01-01T08:10:00Z"
   lastSeenTime: "2026-01-01T08:12:00Z"
   resolvedTime: "2026-01-01T08:14:30Z"
@@ -660,11 +676,16 @@ status:
     name: kubelet-unresponsive
     runbookRef: restart-kubelet
   remediationRef: kubelet-worker-4-d08-2
+  group:
+    name: 20260101-115500-a91c03f2
+    faultSince: "2026-01-01T11:58:00Z"
+    startTime: "2026-01-01T11:57:20Z"
   evidence:
   - name: error
     value: "Get \"https://127.0.0.1:10250/healthz\": context deadline exceeded"
   firstSeenTime: "2026-01-01T11:30:00Z"
   faultSince: "2026-01-01T11:58:00Z"
+  faultStartTime: "2026-01-01T11:57:20Z"
   lastSeenTime: "2026-01-01T11:59:40Z"
   history:
   - time: "2026-01-01T11:58:00Z"
@@ -710,6 +731,82 @@ status:
   - time: "2026-01-01T09:02:00Z"
     phase: Diagnosed
     message: diagnosis etcd-member-down (runbook restart-etcd-member)
+---
+apiVersion: kur8io.nlforge.se/v1alpha1
+kind: IncidentGroup
+metadata:
+  name: 20260101-115500-a91c03f2
+  uid: grp-kubelet
+  creationTimestamp: "2026-01-01T11:58:01Z"
+status:
+  startTime: "2026-01-01T11:55:00Z"
+  lastStartTime: "2026-01-01T11:57:20Z"
+  severity: critical
+  incidentCount: 3
+  incidents:
+  - name: kubelet-worker-2-a91
+    checkRef: kubelet-healthz
+    domain: node
+    target:
+      kind: Node
+      name: worker-2
+    nodeName: worker-2
+    severity: critical
+    startTime: "2026-01-01T11:55:00Z"
+  - name: coredns-5d8f-q7-c02
+    checkRef: coredns-pods
+    domain: dns
+    target:
+      kind: Pod
+      namespace: kube-system
+      name: coredns-5d8f-q7
+    severity: critical
+    startTime: "2026-01-01T11:55:40Z"
+    endTime: "2026-01-01T11:56:20Z"
+  - name: kubelet-worker-4-d08
+    checkRef: kubelet-healthz
+    domain: node
+    target:
+      kind: Node
+      name: worker-4
+    nodeName: worker-4
+    severity: critical
+    startTime: "2026-01-01T11:57:20Z"
+---
+apiVersion: kur8io.nlforge.se/v1alpha1
+kind: IncidentGroup
+metadata:
+  name: 20260101-080800-a40c91d2
+  uid: grp-csi
+  creationTimestamp: "2026-01-01T08:10:01Z"
+status:
+  startTime: "2026-01-01T08:08:00Z"
+  lastStartTime: "2026-01-01T08:10:00Z"
+  endTime: "2026-01-01T08:14:30Z"
+  severity: critical
+  incidentCount: 2
+  incidents:
+  - name: csi-demo-csi-node-7k-a40
+    checkRef: csi-node-ready
+    domain: storage
+    target:
+      kind: Pod
+      namespace: storage-system
+      name: demo-csi-node-7k
+    nodeName: worker-3
+    severity: warning
+    startTime: "2026-01-01T08:08:00Z"
+    endTime: "2026-01-01T08:11:00Z"
+  - name: coredns-5d8f-x2-b13
+    checkRef: coredns-pods
+    domain: dns
+    target:
+      kind: Pod
+      namespace: kube-system
+      name: coredns-5d8f-x2
+    severity: critical
+    startTime: "2026-01-01T08:10:00Z"
+    endTime: "2026-01-01T08:14:30Z"
 ---
 apiVersion: kur8io.nlforge.se/v1alpha1
 kind: Remediation

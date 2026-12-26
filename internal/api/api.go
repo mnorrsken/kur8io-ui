@@ -11,10 +11,10 @@ import (
 	"slices"
 	"time"
 
-	"sigs.k8s.io/yaml"
-
 	kv1 "github.com/mnorrsken/kur8io/api/v1alpha1"
 
+	"github.com/mnorrsken/kur8io-ui/internal/auth"
+	"github.com/mnorrsken/kur8io-ui/internal/edit"
 	"github.com/mnorrsken/kur8io-ui/internal/model"
 	"github.com/mnorrsken/kur8io-ui/internal/version"
 )
@@ -28,6 +28,8 @@ type Backend interface {
 	Events(ctx context.Context, uid string) ([]model.Event, error)
 	// ApprovedBy says who set a remediation's approval; nil when unknown.
 	ApprovedBy(ctx context.Context, name string) (*model.ApprovedBy, error)
+	// Schema returns the OpenAPI schema of a resource's spec.
+	Schema(ctx context.Context, resource string) (json.RawMessage, error)
 }
 
 // Server holds the API handlers.
@@ -36,9 +38,11 @@ type Server struct {
 	backend Backend
 	hub     *Hub
 	fixture bool
-	// Set when users may approve remediations.
+	// token returns the token of the user who sent a request. It is set with
+	// approver, editor or both: what users may do here.
 	token    func(*http.Request) (string, error)
 	approver Approver
+	editor   Editor
 }
 
 // New returns an API server. fixture says the data is made up, so the UI
@@ -56,16 +60,23 @@ func (s *Server) Register(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/v1/overview", s.overview)
 	mux.HandleFunc("GET /api/v1/incidents", s.incidents)
 	mux.HandleFunc("GET /api/v1/incidents/{name}", s.incident)
+	mux.HandleFunc("GET /api/v1/groups", s.groups)
+	mux.HandleFunc("GET /api/v1/groups/{name}", s.group)
 	mux.HandleFunc("GET /api/v1/remediations", s.remediations)
 	mux.HandleFunc("GET /api/v1/remediations/{name}", s.remediation)
-	mux.HandleFunc("GET /api/v1/remediations/{name}/approval", s.approval)
-	mux.HandleFunc("POST /api/v1/remediations/{name}/approval", s.approve)
 	mux.HandleFunc("GET /api/v1/checks", s.checks)
 	mux.HandleFunc("GET /api/v1/checks/{name}", s.check)
 	mux.HandleFunc("GET /api/v1/runbooks", s.runbooks)
 	mux.HandleFunc("GET /api/v1/runbooks/{name}", s.runbook)
 	mux.HandleFunc("GET /api/v1/policies/{name}", s.policy)
 	mux.HandleFunc("GET /api/v1/catalog", s.catalog)
+	mux.HandleFunc("GET /api/v1/schemas/{resource}", s.schema)
+	// Everything that uses the user's own token. The browser sends the token
+	// to these paths only (auth.TokenPath).
+	mux.HandleFunc("GET "+auth.TokenPath+"remediations/{name}/approval", s.approval)
+	mux.HandleFunc("POST "+auth.TokenPath+"remediations/{name}/approval", s.approve)
+	mux.HandleFunc("GET "+auth.TokenPath+"edit/{resource}/{name}", s.editable)
+	mux.HandleFunc("POST "+auth.TokenPath+"edit/{resource}/{name}", s.edit)
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, _ *http.Request) {
 		writeError(w, http.StatusNotFound, "not found")
 	})
@@ -80,7 +91,7 @@ func (s *Server) readyz(w http.ResponseWriter, _ *http.Request) {
 }
 
 func (s *Server) version(w http.ResponseWriter, _ *http.Request) {
-	writeJSON(w, map[string]any{"version": version.Version, "commit": version.Commit, "fixture": s.fixture})
+	writeJSON(w, map[string]any{"version": version.Version, "commit": version.Commit, "fixture": s.fixture, "editing": s.editor != nil})
 }
 
 func (s *Server) overview(w http.ResponseWriter, _ *http.Request) {
@@ -107,6 +118,24 @@ func (s *Server) incidents(w http.ResponseWriter, _ *http.Request) {
 		}
 		return cmp.Or(b.Created.Compare(a.Created), cmp.Compare(a.Name, b.Name))
 	}))
+}
+
+func (s *Server) groups(w http.ResponseWriter, _ *http.Request) {
+	snap := s.idx.Snapshot()
+	writeJSON(w, model.Rows(snap.Groups, snap.GroupRow, model.CompareGroups))
+}
+
+func (s *Server) group(w http.ResponseWriter, r *http.Request) {
+	snap := s.idx.Snapshot()
+	o, ok := snap.Groups[r.PathValue("name")]
+	if !ok {
+		writeError(w, http.StatusNotFound, "group not found")
+		return
+	}
+	d := s.detail(r, o.Raw, string(o.Typed.UID), "")
+	row := snap.GroupRow(o)
+	d.Group, d.Members = &row, snap.GroupMembers(&o.Typed)
+	writeJSON(w, d)
 }
 
 func (s *Server) remediations(w http.ResponseWriter, _ *http.Request) {
@@ -154,12 +183,15 @@ type Detail struct {
 	Runbooks     []model.RunbookRow     `json:"runbooks,omitempty"`
 	Incidents    []model.IncidentRow    `json:"incidents,omitempty"`
 	Remediations []model.RemediationRow `json:"remediations,omitempty"`
+	// Group is the group itself, or that of the incident.
+	Group   *model.GroupRow     `json:"group,omitempty"`
+	Members []model.GroupMember `json:"members,omitempty"`
 }
 
 func (s *Server) detail(r *http.Request, raw map[string]any, uid, domain string) Detail {
 	d := Detail{Object: raw, Events: []model.Event{}, Paused: s.idx.Snapshot().Paused()}
-	if b, err := yaml.Marshal(raw); err == nil {
-		d.YAML = string(b)
+	if text, err := edit.YAML(raw); err == nil {
+		d.YAML = text
 	}
 	if domain != "" {
 		d.Mode, d.ModeSource = s.idx.Snapshot().Mode(domain)
@@ -188,6 +220,7 @@ func (s *Server) incident(w http.ResponseWriter, r *http.Request) {
 	inc := &o.Typed
 	d := s.detail(r, o.Raw, string(inc.UID), string(inc.Spec.Domain))
 	d.Maintenance = snap.Maintenance(inc.Spec.NodeName)
+	d.Group = snap.GroupOf(o)
 	if c, ok := snap.Checks[inc.Spec.CheckRef]; ok {
 		row := snap.CheckRow(c)
 		d.Check = &row

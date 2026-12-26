@@ -2,20 +2,20 @@
 	import '../app.css';
 	import { page } from '$app/state';
 	import { onMount } from 'svelte';
-	import { live } from '#lib/live.svelte.ts';
 	import { api } from '#lib/api.ts';
+	import { app } from '#lib/app.svelte.ts';
+	import { live } from '#lib/live.svelte.ts';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
 	let menu = $state(false);
-	let version = $state('');
-	let fixture = $state(false);
 	let theme = $state<'auto' | 'light' | 'dark'>('auto');
 	let user = $state<{ name?: string; email?: string } | null>(null);
 
 	const nav = [
 		{ href: '/', label: 'Overview', exact: true },
 		{ href: '/incidents', label: 'Incidents' },
+		{ href: '/groups', label: 'Incident groups' },
 		{ href: '/remediations', label: 'Remediations' }
 	];
 	const ruleNav = [
@@ -32,11 +32,8 @@
 
 	onMount(() => {
 		live.start();
-		api<{ version: string; fixture: boolean }>('version')
-			.then((v) => {
-				version = v.version;
-				fixture = v.fixture;
-			})
+		api<{ version: string; fixture: boolean; editing: boolean }>('version')
+			.then((v) => Object.assign(app, v))
 			.catch(() => {});
 		// Only answers when OIDC login is enabled.
 		fetch('/auth/me')
@@ -107,11 +104,11 @@
 			<button class="theme" onclick={cycleTheme} title="Theme: {theme}">
 				{theme === 'auto' ? 'Auto' : theme === 'dark' ? 'Dark' : 'Light'}
 			</button>
-			{#if version}<span class="ver">{version}</span>{/if}
+			{#if app.version}<span class="ver">{app.version}</span>{/if}
 		</div>
 	</nav>
 	<main>
-		{#if fixture}
+		{#if app.fixture}
 			<p class="banner info fixture">Fixture mode: this is a made-up cluster, not a real one.</p>
 		{/if}
 		{@render children()}

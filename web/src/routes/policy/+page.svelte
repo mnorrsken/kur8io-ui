@@ -1,6 +1,7 @@
 <script lang="ts">
 	import Conditions from '#lib/components/Conditions.svelte';
 	import DomainModes from '#lib/components/DomainModes.svelte';
+	import EditLink from '#lib/components/EditLink.svelte';
 	import Events from '#lib/components/Events.svelte';
 	import Loading from '#lib/components/Loading.svelte';
 	import Maintenance from '#lib/components/Maintenance.svelte';
@@ -30,7 +31,10 @@
 <svelte:head><title>Policy · Kuratio</title></svelte:head>
 
 <h1 class="page-title">Policy</h1>
-<p class="prose-sm intro">The cluster Policy: what Kuratio may do in each domain, and its limits.</p>
+<div class="intro">
+	<p class="prose-sm">The cluster Policy: what Kuratio may do in each domain, and its limits.</p>
+	{#if o}<EditLink resource="policies" name="cluster" />{/if}
+</div>
 
 {#if f.data === null && !f.loading && !f.error}
 	<p class="banner warn">
@@ -193,6 +197,9 @@
 
 <style>
 	.intro {
+		display: flex;
+		align-items: center;
+		gap: 12px;
 		margin: 4px 0 16px;
 	}
 	.lead {

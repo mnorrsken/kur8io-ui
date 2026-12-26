@@ -19,13 +19,13 @@ func withToken(t *testing.T, a *Auth, user, tokenOwner, token string, expires ti
 	if err := a.setToken(w, tokenOwner, token, expires); err != nil {
 		t.Fatal(err)
 	}
-	r := httptest.NewRequest("POST", tokenPath+"x/approval", nil)
+	r := httptest.NewRequest("POST", TokenPath+"x/approval", nil)
 	r.AddCookie(&http.Cookie{Name: sessionCookie, Value: a.sign(User{Subject: user, Expires: time.Now().Add(time.Hour).Unix()})})
 	for _, c := range w.Result().Cookies() {
 		if c.MaxAge < 0 {
 			continue
 		}
-		if !c.HttpOnly || c.SameSite != http.SameSiteStrictMode || c.Path != tokenPath || len(c.Value) > 4000 {
+		if !c.HttpOnly || c.SameSite != http.SameSiteStrictMode || c.Path != TokenPath || len(c.Value) > 4000 {
 			t.Errorf("cookie %s: HttpOnly %v, SameSite %v, Path %q, %d bytes", c.Name, c.HttpOnly, c.SameSite, c.Path, len(c.Value))
 		}
 		if strings.Contains(c.Value, token) {
@@ -134,7 +134,7 @@ func TestLoginKeepsToken(t *testing.T) {
 		if token != "" {
 			t.Errorf("keep %v: the browser sent the token to a page that does not need it", keep)
 		}
-		visit(tokenPath + "x/approval")
+		visit(TokenPath + "x/approval")
 		if keep && (tokenErr != nil || strings.Count(token, ".") != 2) {
 			t.Errorf("token = %q, %v; want the ID token", token, tokenErr)
 		}
@@ -149,7 +149,7 @@ func TestLogoutClearsToken(t *testing.T) {
 	testAuth(Config{}).logout(w, httptest.NewRequest("GET", "/auth/logout", nil))
 	cleared := map[string]bool{}
 	for _, c := range w.Result().Cookies() {
-		cleared[c.Name] = c.MaxAge < 0 && (c.Name == sessionCookie || c.Path == tokenPath)
+		cleared[c.Name] = c.MaxAge < 0 && (c.Name == sessionCookie || c.Path == TokenPath)
 	}
 	for _, n := range []string{sessionCookie, tokenCookie + "0", tokenCookie + "4"} {
 		if !cleared[n] {

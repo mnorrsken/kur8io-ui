@@ -25,20 +25,20 @@ import (
 
 var remediations = schema.GroupVersionResource{Group: Group, Version: Version, Resource: model.Remediations}
 
-// Approver sets the approval of remediations as the signed-in user. It has no
+// AsUser makes every change to the cluster, as the signed-in user. It has no
 // credentials of its own: every call uses the user's token, so the API server
 // knows the human and its RBAC decides.
-type Approver struct{ cfg *rest.Config }
+type AsUser struct{ cfg *rest.Config }
 
-// NewApprover returns an approver for the cluster of cfg. The credentials in
-// cfg are not used.
-func NewApprover(cfg *rest.Config) *Approver {
+// NewAsUser returns a client for the cluster of cfg. The credentials in cfg are
+// not used.
+func NewAsUser(cfg *rest.Config) *AsUser {
 	c := rest.AnonymousClientConfig(cfg)
 	c.Timeout = 10 * time.Second
-	return &Approver{cfg: c}
+	return &AsUser{cfg: c}
 }
 
-func (a *Approver) as(token string) (*rest.Config, error) {
+func (a *AsUser) as(token string) (*rest.Config, error) {
 	if token == "" {
 		return nil, errors.New("no user token")
 	}
@@ -47,9 +47,9 @@ func (a *Approver) as(token string) (*rest.Config, error) {
 	return c, nil
 }
 
-// Access asks the API server who the user is, and whether they may approve
-// this remediation.
-func (a *Approver) Access(ctx context.Context, token, name string) (model.Access, error) {
+// Access asks the API server who the user is, and whether they may do this to
+// the object.
+func (a *AsUser) Access(ctx context.Context, token, verb, resource, name string) (model.Access, error) {
 	cfg, err := a.as(token)
 	if err != nil {
 		return model.Access{}, err
@@ -64,7 +64,7 @@ func (a *Approver) Access(ctx context.Context, token, name string) (model.Access
 	}
 	may, err := cs.AuthorizationV1().SelfSubjectAccessReviews().Create(ctx, &authorizationv1.SelfSubjectAccessReview{
 		Spec: authorizationv1.SelfSubjectAccessReviewSpec{ResourceAttributes: &authorizationv1.ResourceAttributes{
-			Group: Group, Version: Version, Resource: model.Remediations, Verb: "patch", Name: name,
+			Group: Group, Version: Version, Resource: resource, Verb: verb, Name: name,
 		}},
 	}, metav1.CreateOptions{})
 	if err != nil {
@@ -76,7 +76,7 @@ func (a *Approver) Access(ctx context.Context, token, name string) (model.Access
 // Approve sets spec.approval. The UID makes sure that it is the remediation the
 // user saw, not a newer one with the same name. user is recorded as the field
 // manager: Kubernetes keeps no other trace of the person on the object.
-func (a *Approver) Approve(ctx context.Context, token string, d model.Decision) error {
+func (a *AsUser) Approve(ctx context.Context, token string, d model.Decision) error {
 	cfg, err := a.as(token)
 	if err != nil {
 		return err
@@ -99,8 +99,8 @@ func (a *Approver) Approve(ctx context.Context, token string, d model.Decision) 
 	return nil
 }
 
-// managerPrefix starts the field manager of an approval set by this UI; the
-// user follows.
+// managerPrefix starts the field manager of what this UI writes; the user
+// follows.
 const managerPrefix = "kur8io-ui:"
 
 // maxFieldManager is the API server's limit, in bytes.

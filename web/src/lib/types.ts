@@ -36,6 +36,40 @@ export interface IncidentRow {
 	mode: string;
 }
 
+/** Incidents whose faults began at about the same time. */
+export interface GroupRow {
+	name: string;
+	severity?: string;
+	/** How many incidents it has; Kuratio lists at most 100 of them. */
+	count: number;
+	listed: number;
+	/** How many of the listed faults are still there. */
+	ongoing: number;
+	domains: string[];
+	/** Of the fault seen first, which need not be the cause. */
+	firstCheck?: string;
+	firstTarget?: Target;
+	created: string;
+	start?: string;
+	end?: string;
+}
+
+/** An incident as it was in a group. */
+export interface GroupMember {
+	name: string;
+	check: string;
+	domain: string;
+	target: Target;
+	node?: string;
+	severity?: string;
+	start: string;
+	end?: string;
+	/** False when the incident has been deleted since. */
+	exists: boolean;
+	/** Of the incident now; empty when it is about a later fault. */
+	phase?: string;
+}
+
 export interface RemediationRow {
 	name: string;
 	incident: string;
@@ -148,6 +182,7 @@ export interface Overview {
 	held: RemediationRow[];
 	paused: boolean;
 	openIncidents: IncidentRow[];
+	openGroups: GroupRow[];
 	recentRemediations: RemediationRow[];
 	checksFailing: CheckRow[];
 	runbooksFailing: RunbookRow[];
@@ -190,6 +225,9 @@ export interface Detail<O = KObject> {
 	runbooks?: RunbookRow[];
 	incidents?: IncidentRow[];
 	remediations?: RemediationRow[];
+	/** The group itself, or that of the incident. */
+	group?: GroupRow;
+	members?: GroupMember[];
 }
 
 export interface RemediationDetail extends Detail<RemediationObject> {
@@ -208,11 +246,25 @@ export interface ApprovedBy {
 	time?: string;
 }
 
-/** Whether the signed-in user can answer a remediation in this UI. */
-export interface ApprovalState {
+/** Whether the signed-in user can make a change in this UI. */
+export interface UserState {
 	state: 'off' | 'signin' | 'denied' | 'ok';
 	user?: string;
 	message?: string;
+}
+
+/** A rule as a person can change it. */
+export interface Editable extends UserState {
+	yaml?: string;
+	/** Of the object that the YAML shows; an edit sends it back. */
+	version?: string;
+	managedBy?: { tool: string; name?: string };
+}
+
+/** What an edit does: the object before and after it. */
+export interface EditResult {
+	before: string;
+	after: string;
 }
 
 // Kind-specific raw shapes.
@@ -284,6 +336,7 @@ export type IncidentObject = KObject<
 		evidence?: { name: string; value: string }[];
 		firstSeenTime?: string;
 		faultSince?: string;
+		faultStartTime?: string;
 		lastSeenTime?: string;
 		resolvedTime?: string;
 		reopenCount?: number;
@@ -292,6 +345,7 @@ export type IncidentObject = KObject<
 		notification?: {
 			since?: string;
 			remediation?: string;
+			group?: string;
 			endTime?: string;
 			webhookSentTime?: string;
 			alertSentTime?: string;

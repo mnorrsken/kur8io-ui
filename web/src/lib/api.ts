@@ -24,8 +24,8 @@ export async function api<T>(path: string, params?: Record<string, string | numb
 	return handle<T>(await fetch(url, { headers: { Accept: 'application/json' } }));
 }
 
-export async function post(path: string, body: unknown): Promise<void> {
-	return handle<void>(
+export async function post<T = void>(path: string, body: unknown): Promise<T> {
+	return handle<T>(
 		await fetch('/api/v1/' + path, {
 			method: 'POST',
 			headers: { Accept: 'application/json', 'Content-Type': 'application/json' },

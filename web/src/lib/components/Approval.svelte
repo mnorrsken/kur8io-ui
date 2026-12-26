@@ -4,24 +4,24 @@
 	import { api, post } from '../api';
 	import { targetText } from '../format';
 	import { tone } from '../status';
-	import type { ApprovalState, RemediationDetail } from '../types';
+	import type { RemediationDetail, UserState } from '../types';
 	import Pill from './Pill.svelte';
 
 	let { d, onanswer }: { d: RemediationDetail; onanswer: () => void } = $props();
 
 	const o = $derived(d.object);
 	const name = $derived(o.metadata.name);
-	const path = $derived('remediations/' + encodeURIComponent(name) + '/approval');
+	const path = $derived('me/remediations/' + encodeURIComponent(name) + '/approval');
 	const steps = $derived(d.runbookObject?.spec?.steps ?? []);
 
-	let access = $state<ApprovalState | null>(null);
+	let access = $state<UserState | null>(null);
 	let answer = $state<'Approved' | 'Rejected' | null>(null);
 	let sending = $state(false);
 	let sent = $state(false);
 	let error = $state('');
 
 	$effect(() => {
-		api<ApprovalState>(path)
+		api<UserState>(path)
 			.then((s) => (access = s))
 			.catch((e) => (error = String(e.message ?? e)));
 	});
@@ -37,7 +37,7 @@
 		} catch (e) {
 			error = e instanceof Error ? e.message : String(e);
 			// The login may have ended, or somebody else answered.
-			access = await api<ApprovalState>(path).catch(() => access);
+			access = await api<UserState>(path).catch(() => access);
 			onanswer();
 		} finally {
 			sending = false;

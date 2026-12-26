@@ -5,9 +5,26 @@ All notable changes to this project are documented here. Headings use
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-26
+
 ### Added
 
+- Incident groups: incidents whose faults began at about the same time, on a page of their
+  own, on the overview while a fault is still there, and linked from each incident. It needs
+  a Kuratio newer than v0.16.0; until then the page is empty. If you do not use the chart's
+  ClusterRole, allow `get`, `list` and `watch` on `incidentgroups`.
 - CEL expressions have syntax colors, on the pages of checks, runbooks and remediations.
+- Edit checks, runbooks and the Policy as YAML in the UI. The editor suggests fields, values
+  and the variables of expressions, explains the field at the cursor and marks mistakes.
+  Kubernetes checks every change first, and you see what would change before it is saved.
+  Off by default: set `auth.oidc.editing`, and give users `get` and `update`. Objects from
+  Argo CD can be edited, with a warning; those from Helm or Flux cannot.
+- The YAML of every object has syntax colors, line numbers, folding and search.
+
+### Changed
+
+- Long expressions in the YAML are shown as text blocks (`|-`), so they are easier to read.
+- After the upgrade, sign in again once before you approve a remediation.
 
 ## [0.7.2] - 2026-12-26
 

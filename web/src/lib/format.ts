@@ -28,6 +28,13 @@ export function age(iso?: string, now = Date.now()): string {
 	return `${Math.floor(s / 86400)}d`;
 }
 
+/** The time between two moments in the two largest units: "40s", "2m 20s", "1h 5m". */
+export function between(from?: string, to?: string): string {
+	const s = Math.floor((new Date(to ?? '').getTime() - new Date(from ?? '').getTime()) / 1000);
+	if (!(s > 0)) return s <= 0 ? '0s' : '';
+	return duration(s + 's').split(' ').slice(0, 2).join(' ');
+}
+
 /** Local date and time to the second, for tooltips and history. */
 export function datetime(iso?: string): string {
 	if (!iso) return '';
@@ -88,6 +95,6 @@ export function qs(params: Record<string, string | number | undefined>): string 
 	return s ? '?' + s : '';
 }
 
-export function href(kind: 'incidents' | 'remediations' | 'checks' | 'runbooks', name: string): string {
+export function href(kind: 'incidents' | 'groups' | 'remediations' | 'checks' | 'runbooks', name: string): string {
 	return `/${kind}/${encodeURIComponent(name)}`;
 }

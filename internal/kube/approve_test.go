@@ -15,9 +15,9 @@ import (
 	"github.com/mnorrsken/kur8io-ui/internal/model"
 )
 
-// TestApproverActsAsTheUser checks what reaches the API server: the user's
+// TestApproveActsAsTheUser checks what reaches the API server: the user's
 // token and never the UI's own, and a patch of spec.approval alone.
-func TestApproverActsAsTheUser(t *testing.T) {
+func TestApproveActsAsTheUser(t *testing.T) {
 	var patch, query, contentType string
 	status := http.StatusOK
 	mux := http.NewServeMux()
@@ -59,10 +59,10 @@ func TestApproverActsAsTheUser(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	a := NewApprover(&rest.Config{Host: srv.URL, BearerToken: "own-token", BearerTokenFile: "/nope", Username: "own", Password: "own",
+	a := NewAsUser(&rest.Config{Host: srv.URL, BearerToken: "own-token", BearerTokenFile: "/nope", Username: "own", Password: "own",
 		ContentConfig: rest.ContentConfig{ContentType: "application/json"}})
 	ctx := context.Background()
-	acc, err := a.Access(ctx, "user-token", "rem-1")
+	acc, err := a.Access(ctx, "user-token", "patch", model.Remediations, "rem-1")
 	if err != nil || acc != (model.Access{User: "jane", Allowed: true}) {
 		t.Errorf("Access = %+v, %v", acc, err)
 	}
@@ -86,7 +86,7 @@ func TestApproverActsAsTheUser(t *testing.T) {
 	if err := a.Approve(ctx, "", d); err == nil || patch != "" {
 		t.Errorf("no token: err %v, patch %q", err, patch)
 	}
-	if _, err := a.Access(ctx, "", "rem-1"); err == nil {
+	if _, err := a.Access(ctx, "", "patch", model.Remediations, "rem-1"); err == nil {
 		t.Error("no token: Access gave no error")
 	}
 }

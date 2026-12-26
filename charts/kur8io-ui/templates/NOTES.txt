@@ -6,6 +6,12 @@ Signed-in users can approve remediations when Kubernetes lets them patch
 remediations.kur8io.nlforge.se. The API server must trust the OIDC issuer with
 "{{ .Values.auth.oidc.clientID }}" as an audience.
 {{- end }}
+{{- if .Values.auth.oidc.editing }}
+
+Signed-in users can change checks, runbooks and the Policy when Kubernetes lets
+them get and update these. The API server must trust the OIDC issuer with
+"{{ .Values.auth.oidc.clientID }}" as an audience.
+{{- end }}
 
 {{- if .Values.ingress.enabled }}
 Open:

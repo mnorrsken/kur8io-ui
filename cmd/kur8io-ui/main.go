@@ -53,6 +53,8 @@ func run() error {
 	oidcEmails := flag.String("oidc-allowed-emails", env("OIDC_ALLOWED_EMAILS", ""), "comma separated emails allowed in (env OIDC_ALLOWED_EMAILS)")
 	approvals := flag.Bool("oidc-approvals", env("OIDC_APPROVALS", "") == "true",
 		"let signed-in users approve remediations with their own Kubernetes rights; the API server must trust the OIDC issuer and client ID (env OIDC_APPROVALS)")
+	editing := flag.Bool("oidc-editing", env("OIDC_EDITING", "") == "true",
+		"let signed-in users change checks, runbooks and policies with their own Kubernetes rights; needs the same as -oidc-approvals (env OIDC_EDITING)")
 	flag.Parse()
 
 	if *showVersion {
@@ -63,8 +65,9 @@ func run() error {
 	if err := level.UnmarshalText([]byte(*logLevel)); err != nil {
 		return fmt.Errorf("parsing log level: %w", err)
 	}
-	if *approvals && *oidcIssuer == "" && !*useFixture {
-		return errors.New("-oidc-approvals needs OIDC login")
+	writes := *approvals || *editing
+	if writes && *oidcIssuer == "" && !*useFixture {
+		return errors.New("-oidc-approvals and -oidc-editing need OIDC login")
 	}
 	slog.SetDefault(slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: level})))
 
@@ -72,11 +75,14 @@ func run() error {
 	defer stop()
 
 	var (
-		idx      *model.Index
-		hub      *api.Hub
-		backend  api.Backend
-		start    func(context.Context) error
-		approver api.Approver
+		idx     *model.Index
+		hub     *api.Hub
+		backend api.Backend
+		start   func(context.Context) error
+		asUser  interface {
+			api.Approver
+			api.Editor
+		}
 	)
 	if *useFixture {
 		src, err := fixture.New(time.Now())
@@ -87,7 +93,7 @@ func run() error {
 			idx.Invalidate()
 			hub.Notify()
 		}
-		backend, approver = src, src
+		backend, asUser = src, src
 		slog.Warn("fixture mode: serving a made-up cluster")
 	} else {
 		cfg, err := kube.RestConfig(*kubeconfig)
@@ -102,9 +108,7 @@ func run() error {
 			return err
 		}
 		backend, start = cache, cache.Start
-		if *approvals {
-			approver = kube.NewApprover(cfg)
-		}
+		asUser = kube.NewAsUser(cfg)
 	}
 	idx = model.NewIndex(backend)
 	hub = api.NewHub(idx.Generation, time.Second)
@@ -113,7 +117,8 @@ func run() error {
 	srv := api.New(idx, backend, hub, *useFixture)
 	srv.Register(mux)
 	if *useFixture {
-		srv.EnableApprovals(fixture.Token, approver)
+		srv.EnableApprovals(fixture.Token, asUser)
+		srv.EnableEditing(fixture.Token, asUser)
 	}
 	mux.Handle("/", web.Handler())
 	var handler http.Handler = mux
@@ -130,16 +135,20 @@ func run() error {
 			AllowedGroups: splitList(*oidcGroups),
 			AllowedEmails: splitList(*oidcEmails),
 			SessionKey:    []byte(os.Getenv("SESSION_KEY")),
-			KeepToken:     approver != nil && !*useFixture,
+			KeepToken:     writes && !*useFixture,
 		})
 		if err != nil {
 			return err
 		}
 		a.Register(mux)
 		handler = a.Middleware(mux)
-		if approver != nil && !*useFixture {
-			srv.EnableApprovals(a.Token, approver)
+		if *approvals && !*useFixture {
+			srv.EnableApprovals(a.Token, asUser)
 			slog.Info("approvals enabled: users act with their own Kubernetes rights")
+		}
+		if *editing && !*useFixture {
+			srv.EnableEditing(a.Token, asUser)
+			slog.Info("editing enabled: users act with their own Kubernetes rights")
 		}
 		slog.Info("oidc login enabled", "issuer", *oidcIssuer)
 	}

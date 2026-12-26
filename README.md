@@ -6,7 +6,8 @@ infrastructure.
 
 > **Status: pre-alpha.** The UI shows Kuratio's checks, runbooks, incidents,
 > remediations and Policy. It changes nothing in the cluster, unless you turn on
-> approvals: then a signed-in user can approve or reject a remediation.
+> approvals or editing: then a signed-in user can approve or reject a
+> remediation, or change checks, runbooks and the Policy.
 
 ## What it shows
 
@@ -16,6 +17,9 @@ infrastructure.
 - **Incidents:** severity, evidence, diagnosis, history, the evidence bundle and
   notification state, the runbook used and the other runbooks for the check, and
   what keeps the repair from going on.
+- **Incident groups:** incidents whose faults began at about the same time, the one seen
+  first on top, and which faults are still there. Needs a Kuratio newer
+  than v0.16.0.
 - **Remediations:** why one waits or stopped, each runbook step with its
   status, target and node, who approved it, and Approve and Reject buttons when
   you turn them on.
@@ -29,12 +33,15 @@ infrastructure.
 - **Catalog:** every source, probe and action that checks and runbooks can use, of
   Kuratio itself and of the plugins, with parameters, results and an example, and which
   rules use it.
+- **Editor:** when you turn it on, an Edit button for checks, runbooks and the Policy.
+  It suggests fields and values, explains the field at the cursor, and shows what would
+  change before it saves.
 - Kubernetes Events and the YAML of every object. Pages update live.
 
 ## How it works
 
 One Go binary serves a JSON API and the embedded Svelte app. It watches the
-five Kuratio kinds (`kur8io.nlforge.se/v1alpha1`) through the API server,
+six Kuratio kinds (`kur8io.nlforge.se/v1alpha1`) through the API server,
 the same way `kubectl` does: it never talks to Kuratio's controller or
 agents, and Kuratio does not depend on it. Objects reach the browser as the
 API server holds them, so fields newer than this UI still show.
@@ -58,9 +65,9 @@ helm install kur8io-ui oci://ghcr.io/mnorrsken/charts/kur8io-ui -n kur8io-system
 kubectl -n kur8io-system port-forward svc/kur8io-ui 8080:80
 ```
 
-The chart's ClusterRole allows `get`, `list`, `watch` on the five Kuratio
-resources and `list` on Events. Nothing else: approvals use the rights of the
-user, see below.
+The chart's ClusterRole allows `get`, `list`, `watch` on the six Kuratio
+resources and `list` on Events. Nothing else: approvals and edits use the rights of
+the user, see below.
 
 Each release has an image (`ghcr.io/mnorrsken/kur8io-ui`, linux/amd64 and
 linux/arm64), a chart with the same version, and Linux binaries that run
@@ -105,12 +112,42 @@ Kubernetes knows who it is and its RBAC decides. This needs:
 
 The token is kept encrypted in cookies that scripts cannot read, until it
 expires. After that, reading still works and the UI asks the user to sign in
-again before an approval.
+again before an approval or an edit.
 
 The user's name is written to the object as the field manager of
 `spec.approval`, and the UI shows it. It is a label: somebody who may patch
 remediations can write another name with kubectl. The proof is the API server's
 audit log.
+
+### Edit from the UI
+
+Set `auth.oidc.editing=true`, and the pages of checks, runbooks and the Policy get an
+Edit button. It works with the user's token, so the API server and the ID token need the
+same setup as for approvals. The user needs `get` and `update`:
+
+```yaml
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: kuratio-editor
+rules:
+  - apiGroups: ["kur8io.nlforge.se"]
+    resources: ["checks", "runbooks", "policies"]
+    verbs: ["get", "update"]
+```
+
+Be careful who gets this: the Policy decides what Kuratio may do without asking.
+
+- Before each save, the API server checks the change without saving it (a dry run), and
+  the UI shows what would change.
+- If somebody else changed the object in the meantime, the UI does not save. It keeps your
+  text, and you review it against the new version.
+- Kuratio checks the CEL expressions only after the save. Look at the Ready condition.
+- Comments in the YAML are not saved.
+- Objects from Argo CD can be edited, with a warning. The next sync puts back every
+  field that git has. A field that you add, and that git does not have, stays.
+- Objects from Helm or Flux cannot be edited here. Creating and deleting objects is not
+  possible either.
 
 ## Development
 

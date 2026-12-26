@@ -32,7 +32,7 @@ type fakeApprover struct {
 	token      string
 }
 
-func (f *fakeApprover) Access(context.Context, string, string) (model.Access, error) {
+func (f *fakeApprover) Access(context.Context, string, string, string, string) (model.Access, error) {
 	return f.access, f.accessErr
 }
 
@@ -60,8 +60,17 @@ func approvalServer(t *testing.T, token func(*http.Request) (string, error), a A
 
 func userToken(*http.Request) (string, error) { return "user-token", nil }
 
+// approvalOf returns where a remediation is answered.
+func approvalOf(remediation string) string {
+	return strings.Replace(remediation, "/api/v1/", auth.TokenPath, 1) + "/approval"
+}
+
 func answer(h http.Handler, path, body string, header ...string) *httptest.ResponseRecorder {
-	r := httptest.NewRequest("POST", path+"/approval", strings.NewReader(body))
+	return send(h, approvalOf(path), body, header...)
+}
+
+func send(h http.Handler, path, body string, header ...string) *httptest.ResponseRecorder {
+	r := httptest.NewRequest("POST", path, strings.NewReader(body))
 	r.Header.Set("Content-Type", "application/json")
 	for i := 0; i < len(header); i += 2 {
 		r.Header.Set(header[i], header[i+1])
@@ -163,8 +172,8 @@ func TestApprovalState(t *testing.T) {
 	}
 	for _, tt := range tests {
 		w := httptest.NewRecorder()
-		approvalServer(t, tt.token, tt.a).ServeHTTP(w, httptest.NewRequest("GET", waiting+"/approval", nil))
-		var st ApprovalState
+		approvalServer(t, tt.token, tt.a).ServeHTTP(w, httptest.NewRequest("GET", approvalOf(waiting), nil))
+		var st UserState
 		_ = json.NewDecoder(w.Body).Decode(&st)
 		if w.Code != 200 || st.State != tt.want || strings.Contains(w.Body.String(), "user-token") {
 			t.Errorf("%s: %d %+v", tt.name, w.Code, st)

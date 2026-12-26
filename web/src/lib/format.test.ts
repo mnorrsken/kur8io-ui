@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { age, ago, duration, durationMs, runsOn, targetText } from './format';
+import { age, ago, between, duration, durationMs, runsOn, targetText } from './format';
 
 describe('duration', () => {
 	it('parses Go durations', () => {
@@ -55,4 +55,16 @@ describe('targetText', () => {
 		expect(targetText({ kind: 'Pod', namespace: 'kube-system', name: 'dns-1' })).toBe('Pod kube-system/dns-1');
 		expect(targetText({ kind: 'Node', name: 'worker-2' })).toBe('Node worker-2');
 	});
+});
+
+describe('between', () => {
+	const t0 = '2026-01-01T10:00:00Z';
+	it.each([
+		['2026-01-01T10:00:00Z', '0s'],
+		['2026-01-01T09:59:00Z', '0s'],
+		['2026-01-01T10:00:40Z', '40s'],
+		['2026-01-01T10:02:20Z', '2m 20s'],
+		['2026-01-02T11:05:09Z', '1d 1h'],
+		[undefined, '']
+	])('%s', (to, want) => expect(between(t0, to)).toBe(want));
 });

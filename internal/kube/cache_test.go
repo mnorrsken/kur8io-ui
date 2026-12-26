@@ -6,13 +6,15 @@ import (
 
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+
+	"github.com/mnorrsken/kur8io-ui/internal/edit"
 )
 
 func TestTrimObject(t *testing.T) {
 	o := map[string]any{"metadata": map[string]any{
 		"name":          "a",
 		"managedFields": []any{map[string]any{"manager": "kubectl"}},
-		"annotations":   map[string]any{LastApplied: "{}"},
+		"annotations":   map[string]any{edit.LastApplied: "{}"},
 	}}
 	TrimObject(o)
 	md := o["metadata"].(map[string]any)
@@ -23,7 +25,7 @@ func TestTrimObject(t *testing.T) {
 		t.Error("empty annotations kept")
 	}
 
-	o = map[string]any{"metadata": map[string]any{"annotations": map[string]any{LastApplied: "{}", "keep": "x"}}}
+	o = map[string]any{"metadata": map[string]any{"annotations": map[string]any{edit.LastApplied: "{}", "keep": "x"}}}
 	TrimObject(o)
 	if ann := o["metadata"].(map[string]any)["annotations"].(map[string]any); len(ann) != 1 || ann["keep"] != "x" {
 		t.Errorf("annotations = %v", ann)

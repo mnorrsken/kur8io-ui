@@ -34,9 +34,11 @@ type Overview struct {
 	Domains          []DomainRow      `json:"domains"`
 	AwaitingApproval []RemediationRow `json:"awaitingApproval"`
 	// Held are the remediations that Kuratio's safety gate holds for now.
-	Held            []RemediationRow `json:"held"`
-	Paused          bool             `json:"paused"`
-	OpenIncidents   []IncidentRow    `json:"openIncidents"`
+	Held          []RemediationRow `json:"held"`
+	Paused        bool             `json:"paused"`
+	OpenIncidents []IncidentRow    `json:"openIncidents"`
+	// OpenGroups are the groups with a fault that is still there.
+	OpenGroups      []GroupRow       `json:"openGroups"`
 	Recent          []RemediationRow `json:"recentRemediations"`
 	ChecksFailing   []CheckRow       `json:"checksFailing"`
 	RunbooksFailing []RunbookRow     `json:"runbooksFailing"`
@@ -53,7 +55,7 @@ func (s *Snapshot) Overview() *Overview {
 	o := &Overview{
 		OpenByPhase: map[string]int{}, Domains: []DomainRow{}, AwaitingApproval: []RemediationRow{},
 		Held: []RemediationRow{}, Paused: s.Paused(),
-		OpenIncidents: []IncidentRow{}, Recent: []RemediationRow{}, ChecksFailing: []CheckRow{}, RunbooksFailing: []RunbookRow{},
+		OpenIncidents: []IncidentRow{}, OpenGroups: []GroupRow{}, Recent: []RemediationRow{}, ChecksFailing: []CheckRow{}, RunbooksFailing: []RunbookRow{},
 	}
 	o.Counts.Checks, o.Counts.Runbooks = len(s.Checks), len(s.Runbooks)
 	o.Counts.Incidents, o.Counts.Remediations = len(s.Incidents), len(s.Remediations)
@@ -113,6 +115,12 @@ func (s *Snapshot) Overview() *Overview {
 		o.OpenIncidents = append(o.OpenIncidents, s.IncidentRow(inc))
 	}
 	slices.SortFunc(o.OpenIncidents, CompareUrgent)
+	for _, g := range s.Groups {
+		if row := s.GroupRow(g); row.End == nil {
+			o.OpenGroups = append(o.OpenGroups, row)
+		}
+	}
+	slices.SortFunc(o.OpenGroups, CompareGroups)
 	for _, r := range s.Remediations {
 		row := s.RemediationRow(r)
 		switch row.Blocked {

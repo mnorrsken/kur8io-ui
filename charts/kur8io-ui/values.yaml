@@ -16,8 +16,8 @@ serviceAccount:
   annotations: {}
   name: ""
 
-# Read-only access to Kuratio's objects and to Events (list). Approvals do not
-# use it. Turn off to bring your own.
+# Read-only access to Kuratio's objects and to Events (list). Approvals and
+# editing do not use it. Turn off to bring your own.
 rbac:
   create: true
 
@@ -90,8 +90,13 @@ auth:
     # Let signed-in users approve and reject remediations, with their own
     # Kubernetes rights: their ID token goes to the API server, which must trust
     # this issuer with clientID as an audience. Users need "patch" on
-    # remediations.kur8io.nlforge.se. Off: the UI is read-only.
+    # remediations.kur8io.nlforge.se.
     approvals: false
+    # Let signed-in users change checks, runbooks and the Policy as YAML, in the
+    # same way. Users need "get" and "update" on them. The Policy decides what
+    # Kuratio may do on its own, so be careful who gets that.
+    # With both off, the UI is read-only.
+    editing: false
     # Secret with keys "client-secret" and "session-key" (32+ random bytes;
     # without it sessions end when the pod restarts).
     existingSecret: ""

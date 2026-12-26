@@ -26,10 +26,11 @@ const (
 	Incidents    = "incidents"
 	Remediations = "remediations"
 	Policies     = "policies"
+	Groups       = "incidentgroups"
 )
 
-// Resources are all of Kuratio's resources.
-var Resources = []string{Checks, Runbooks, Incidents, Remediations, Policies}
+// Resources are all of Kuratio's resources. Up to v0.16.0 there are no groups.
+var Resources = []string{Checks, Runbooks, Incidents, Remediations, Policies, Groups}
 
 // PolicyName is the Policy Kuratio reads.
 const PolicyName = "cluster"
@@ -98,6 +99,7 @@ type Snapshot struct {
 	Incidents    map[string]*Object[kv1.Incident]
 	Remediations map[string]*Object[kv1.Remediation]
 	Policies     map[string]*Object[kv1.Policy]
+	Groups       map[string]*Object[IncidentGroup]
 }
 
 // Build reads every object from src.
@@ -108,6 +110,7 @@ func Build(src Source) *Snapshot {
 		Incidents:    load[kv1.Incident](src, Incidents),
 		Remediations: load[kv1.Remediation](src, Remediations),
 		Policies:     load[kv1.Policy](src, Policies),
+		Groups:       load[IncidentGroup](src, Groups),
 	}
 }
 

@@ -23,6 +23,7 @@ import (
 	"k8s.io/client-go/tools/cache"
 	"k8s.io/client-go/tools/clientcmd"
 
+	"github.com/mnorrsken/kur8io-ui/internal/edit"
 	"github.com/mnorrsken/kur8io-ui/internal/model"
 )
 
@@ -31,10 +32,6 @@ const (
 	Group   = "kur8io.nlforge.se"
 	Version = "v1alpha1"
 )
-
-// LastApplied is the annotation kubectl apply writes; it repeats the spec,
-// so the cache drops it.
-const LastApplied = "kubectl.kubernetes.io/last-applied-configuration"
 
 // RestConfig returns the in-cluster config, or the kubeconfig at path (or
 // the default loading rules when path is empty) outside a cluster.
@@ -89,8 +86,11 @@ func (c *Cache) Start(ctx context.Context) error {
 	}
 	c.mu.RLock()
 	fns := make([]cache.InformerSynced, 0, len(c.informers))
-	for _, inf := range c.informers {
-		fns = append(fns, inf.HasSynced)
+	for res, inf := range c.informers {
+		// Older roles do not allow reading groups. The UI works without them.
+		if res != model.Groups {
+			fns = append(fns, inf.HasSynced)
+		}
 	}
 	c.mu.RUnlock()
 	if !cache.WaitForCacheSync(ctx.Done(), fns...) {
@@ -181,7 +181,7 @@ func TrimObject(o map[string]any) {
 	}
 	delete(md, "managedFields")
 	if ann, ok := md["annotations"].(map[string]any); ok {
-		delete(ann, LastApplied)
+		delete(ann, edit.LastApplied)
 		if len(ann) == 0 {
 			delete(md, "annotations")
 		}
