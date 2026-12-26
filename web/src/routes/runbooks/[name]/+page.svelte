@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import ActionView from '#lib/components/ActionView.svelte';
+	import Cel from '#lib/components/Cel.svelte';
 	import CheckTable from '#lib/components/CheckTable.svelte';
 	import Conditions from '#lib/components/Conditions.svelte';
 	import Events from '#lib/components/Events.svelte';
@@ -88,7 +89,7 @@
 							>{/each}
 					</dd>
 					<dt>Only when</dt>
-					<dd>{#if spec.diagnosis?.when}<span class="code">{spec.diagnosis.when}</span>{:else}always{/if}</dd>
+					<dd>{#if spec.diagnosis?.when}<Cel expr={spec.diagnosis.when} />{:else}always{/if}</dd>
 				</dl>
 				{#if missing.length}
 					<p class="banner warn miss">No Check named {missing.join(', ')}.</p>
@@ -121,7 +122,7 @@
 						{#if s.preconditions?.length}
 							<div class="pre">
 								<span class="muted">Runs only if</span>
-								{#each s.preconditions as p, j (j)}<div><span class="code">{p}</span></div>{/each}
+								{#each s.preconditions as p, j (j)}<div><Cel expr={p} /></div>{/each}
 							</div>
 						{/if}
 					</li>

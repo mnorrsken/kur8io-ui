@@ -2,6 +2,7 @@
 	import { page } from '$app/state';
 	import ActionView from '#lib/components/ActionView.svelte';
 	import Approval from '#lib/components/Approval.svelte';
+	import Cel from '#lib/components/Cel.svelte';
 	import Conditions from '#lib/components/Conditions.svelte';
 	import Events from '#lib/components/Events.svelte';
 	import IncidentTable from '#lib/components/IncidentTable.svelte';
@@ -135,7 +136,7 @@
 							{#if s.step?.preconditions?.length}
 								<div class="pre">
 									<span class="muted">Runs only if</span>
-									{#each s.step.preconditions as p, j (j)}<div><span class="code">{p}</span></div>{/each}
+									{#each s.step.preconditions as p, j (j)}<div><Cel expr={p} /></div>{/each}
 								</div>
 							{/if}
 							{#if s.status?.message}<p class="msg">{s.status.message}</p>{/if}

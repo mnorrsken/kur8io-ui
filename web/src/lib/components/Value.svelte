@@ -1,9 +1,11 @@
 <script lang="ts">
 	// Renders any JSON value as nested key/value lists, so fields the UI
 	// has no special view for still show.
+	import Cel from './Cel.svelte';
 	import Value from './Value.svelte';
 
-	let { value }: { value: unknown } = $props();
+	// cel: the names of fields that hold a CEL expression.
+	let { value, cel = [] }: { value: unknown; cel?: string[] } = $props();
 
 	function isObj(v: unknown): v is Record<string, unknown> {
 		return typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -20,7 +22,7 @@
 		<span class="mono">{value.map(String).join(', ')}</span>
 	{:else}
 		<ol>
-			{#each value as v, i (i)}<li><Value value={v} /></li>{/each}
+			{#each value as v, i (i)}<li><Value value={v} {cel} /></li>{/each}
 		</ol>
 	{/if}
 {:else if isObj(value)}
@@ -30,7 +32,7 @@
 		<dl class="kv">
 			{#each Object.entries(value) as [k, v] (k)}
 				<dt>{k}</dt>
-				<dd><Value value={v} /></dd>
+				<dd>{#if typeof v === 'string' && cel.includes(k)}<Cel expr={v} />{:else}<Value value={v} {cel} />{/if}</dd>
 			{/each}
 		</dl>
 	{/if}

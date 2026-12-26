@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
+	import Cel from '#lib/components/Cel.svelte';
 	import Conditions from '#lib/components/Conditions.svelte';
 	import Events from '#lib/components/Events.svelte';
 	import IncidentTable from '#lib/components/IncidentTable.svelte';
@@ -65,7 +66,7 @@
 					<dt>Type</dt>
 					<dd>{spec.source?.type ?? '—'}</dd>
 				</dl>
-				<div class="src"><Value value={source} /></div>
+				<div class="src"><Value value={source} cel={['where', 'nodeName']} /></div>
 			</Section>
 			<Section title="Schedule">
 				<dl class="kv">
@@ -87,13 +88,13 @@
 		</div>
 
 		<Section title="Fault when">
-			<p><span class="code">{spec.faultWhen}</span></p>
+			<p><Cel expr={spec.faultWhen} /></p>
 			{#if spec.evidence?.length}
 				<h3 class="sub">Evidence it captures</h3>
 				<dl class="kv">
 					{#each spec.evidence as e (e.name)}
 						<dt class="mono">{e.name}</dt>
-						<dd><span class="code">{e.expression}</span></dd>
+						<dd><Cel expr={e.expression} /></dd>
 					{/each}
 				</dl>
 			{/if}

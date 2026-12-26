@@ -32,6 +32,11 @@
 	--st-info: #6da7ec;
 	--st-none: #cfcfcf;
 	--track: #e8e8e8;
+
+	/* Syntax colors of expressions, on --surface-2. */
+	--code-string: #8f4700;
+	--code-literal: #7a3fb0;
+	--code-function: #1b5cab;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -55,6 +60,9 @@
 		--st-info: #3987e5;
 		--st-none: #626262;
 		--track: #2f2f2f;
+		--code-string: #eba878;
+		--code-literal: #c9a5ee;
+		--code-function: #8dbbf2;
 	}
 }
 :root[data-theme='dark'] {
@@ -77,6 +85,9 @@
 	--st-info: #3987e5;
 	--st-none: #626262;
 	--track: #2f2f2f;
+	--code-string: #eba878;
+	--code-literal: #c9a5ee;
+	--code-function: #8dbbf2;
 }
 
 @theme inline {

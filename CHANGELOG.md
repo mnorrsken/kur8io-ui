@@ -5,6 +5,10 @@ All notable changes to this project are documented here. Headings use
 
 ## [Unreleased]
 
+### Added
+
+- CEL expressions have syntax colors, on the pages of checks, runbooks and remediations.
+
 ## [0.7.2] - 2026-12-26
 
 ### Changed
