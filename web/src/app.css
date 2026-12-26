@@ -167,6 +167,17 @@ a.link:hover {
 .table tbody tr:hover td {
 	background: var(--surface-2);
 }
+/* Finished rows step back until they are pointed at. The text keeps enough contrast to read. */
+.table tr.done:not(:hover, :focus-within) td,
+.table tr.done:not(:hover, :focus-within) .pill {
+	color: var(--muted);
+}
+.table tr.done:not(:hover, :focus-within) .pill {
+	background: none;
+}
+.table tr.done:not(:hover, :focus-within) .dot {
+	opacity: 0.45;
+}
 .table .r {
 	text-align: right;
 }

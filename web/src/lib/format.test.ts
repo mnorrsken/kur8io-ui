@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ago, duration, durationMs, runsOn, targetText } from './format';
+import { age, ago, duration, durationMs, runsOn, targetText } from './format';
 
 describe('duration', () => {
 	it('parses Go durations', () => {
@@ -17,6 +17,20 @@ describe('duration', () => {
 		expect(duration('odd')).toBe('odd');
 		expect(duration(undefined)).toBe('');
 	});
+});
+
+describe('age', () => {
+	const now = Date.parse('2026-01-10T12:00:00Z');
+	it.each([
+		['2026-01-10T11:59:54Z', '6s'],
+		['2026-01-10T11:59:00.200Z', '59s'],
+		['2026-01-10T11:59:00Z', '1m'],
+		['2026-01-10T11:00:01Z', '59m'],
+		['2026-01-10T11:00:00Z', '1h'],
+		['2026-01-09T12:00:00Z', '1d'],
+		['2026-01-10T12:00:03Z', '0s'],
+		['', '']
+	])('%s is %s', (iso, want) => expect(age(iso, now)).toBe(want));
 });
 
 describe('ago', () => {

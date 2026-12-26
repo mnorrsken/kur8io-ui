@@ -37,6 +37,14 @@ export function tone(kind: keyof typeof tones, value?: string): Tone {
 	return (value && tones[kind][value]) || 'none';
 }
 
+/**
+ * Whether an incident or remediation in this phase needs no more attention, so that tables fade it.
+ * Failed is final too, but it stays visible: it is a problem somebody may have to look at.
+ */
+export function finished(phase?: string): boolean {
+	return ['Resolved', 'Succeeded', 'Rejected', 'Skipped'].includes(phase ?? '');
+}
+
 /** Says in a few words what a mode lets Kuratio do. */
 export function modeHelp(mode?: string): string {
 	switch (mode) {

@@ -5,6 +5,16 @@ All notable changes to this project are documented here. Headings use
 
 ## [Unreleased]
 
+## [0.7.2] - 2026-12-26
+
+### Changed
+
+- The checks table shows the last run as "56s", "3m", "2h" or "5d", so its rows and
+  columns no longer move when the time changes.
+- Times count up every 2 seconds, also when nothing new comes from the cluster.
+- Resolved incidents and finished remediations are faded in the tables. Failed
+  remediations are not.
+
 ## [0.7.1] - 2026-12-25
 
 ### Fixed

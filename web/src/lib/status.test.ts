@@ -1,8 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { approvalText, blockedText, nextHelp, nodeAgentOff, pluginActionAllowed, undiagnosedText } from './status';
+import { approvalText, blockedText, finished, nextHelp, nodeAgentOff, pluginActionAllowed, undiagnosedText } from './status';
 import type { PolicyObject } from './types';
 
 const policy = (spec: PolicyObject['spec']): PolicyObject => ({ metadata: { name: 'cluster' }, spec });
+
+describe('finished', () => {
+	it.each(['Resolved', 'Succeeded', 'Rejected', 'Skipped'])('%s is', (p) => expect(finished(p)).toBe(true));
+	it.each(['Undiagnosed', 'Remediating', 'AwaitingApproval', 'Pending', 'Running', 'Failed', '', undefined])(
+		'%s is not',
+		(p) => expect(finished(p)).toBe(false)
+	);
+});
 
 describe('nodeAgentOff', () => {
 	it('speaks only when Kuratio reports the agent off', () => {

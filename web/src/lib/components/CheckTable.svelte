@@ -14,7 +14,7 @@
 		<table class="table">
 			<thead>
 				<tr>
-					<th>Check</th><th>Severity</th><th class="col-md">Domain</th><th>Mode</th><th>Source</th><th class="col-md">Every</th><th>Last result</th><th>Last run</th><th
+					<th>Check</th><th>Severity</th><th class="col-md">Domain</th><th>Mode</th><th>Source</th><th class="col-md">Every</th><th>Last result</th><th class="r">Last run</th><th
 						class="r">Open</th
 					><th class="r col-lg">Runbooks</th>
 				</tr>
@@ -36,7 +36,7 @@
 							{duration(r.interval) || '—'}{#if r.for}{' '}<span class="muted">for {duration(r.for)}</span>{/if}
 						</td>
 						<td>{#if r.lastResult}<Pill tone={tone('result', r.lastResult)} text={r.lastResult} />{/if}</td>
-						<td><Time iso={r.lastRun} /></td>
+						<td class="r num"><Time iso={r.lastRun} short /></td>
 						<td class="r num">{r.openIncidents || ''}</td>
 						<td class="r num col-lg">{r.runbooks.length || ''}</td>
 					</tr>

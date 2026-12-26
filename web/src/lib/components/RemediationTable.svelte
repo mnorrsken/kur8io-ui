@@ -2,7 +2,7 @@
 	import Pill from './Pill.svelte';
 	import Time from './Time.svelte';
 	import { href, targetText } from '../format';
-	import { tone } from '../status';
+	import { finished, tone } from '../status';
 	import type { RemediationRow } from '../types';
 
 	let { rows, empty = 'No remediations.' }: { rows: RemediationRow[]; empty?: string } = $props();
@@ -20,7 +20,7 @@
 			</thead>
 			<tbody>
 				{#each rows as r (r.name)}
-					<tr>
+					<tr class={{ done: finished(r.phase) }}>
 						<td><a class="link mono" href={href('remediations', r.name)}>{r.name}</a></td>
 						<td>
 							<Pill tone={tone('remediation', r.phase)} text={r.phase || 'New'} />
